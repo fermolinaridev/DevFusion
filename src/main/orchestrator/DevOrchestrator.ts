@@ -34,7 +34,7 @@ export interface OrchestratorContext {
   platform?: NodeJS.Platform;
   /** Caminho validado do Codex (null = workers do Codex indisponíveis). */
   codexPath: string | null;
-  /** ai-memory ligado e encontrado: workers do Codex também passam por `ai-memory run`. */
+  /** ai-memory ligado e encontrado: só muda as instruções (workers do Codex rodam direto, sem `ai-memory run`). */
   aiMemoryPath: string | null;
 }
 
@@ -86,7 +86,6 @@ export function codexWorkerScript(ctx: OrchestratorContext): string {
 set -u
 EV=${q(ctx.eventsDir)}
 CODEX=${q(ctx.codexPath ?? '')}
-AIMEM=${q(ctx.aiMemoryPath ?? '')}
 MAX=${ctx.settings.maxParallel}
 if [ $# -lt 3 ]; then echo "uso: sh $0 <trivial|rotina|complexa|critica> <pasta> <tarefa>" >&2; exit 2; fi
 ${ctx.codexBlockPath ? `if [ -f ${q(ctx.codexBlockPath)} ]; then echo "DevFusion: limite semanal do Codex atingido. Não dispare novos workers do Codex; avise o usuário." >&2; exit 4; fi
@@ -114,12 +113,10 @@ printf '%s %s %s\\n' "$tier" "$model" "$effort" > "$b.meta"
 printf '%s' "$task" > "$b.task"
 printf '%s' "$dir" > "$b.dir"
 # Grupo de processos próprio: Parar tudo encerra o worker e os filhos dele.
+# Sem \`ai-memory run\` aqui: o orquestrador já segura a workstream (um segundo \`run\` recebe 409).
+# A captura do worker fica com os hooks globais que o \`ai-memory setup\` instalou no Codex.
 set -m
-if [ -n "$AIMEM" ]; then
-  "$AIMEM" run --no-exit-prompt --executable "$CODEX" codex ${exec}
-else
-  "$CODEX" ${exec}
-fi
+"$CODEX" ${exec}
 pid=$!
 ${win ? `echo "$pid" > "$b.spid"
 # Espera o executável nativo assumir o processo antes de anotar o PID do Windows.
@@ -195,7 +192,7 @@ export function orchestratorInstructions(ctx: OrchestratorContext, lead: AgentId
     '',
     '## Memória',
     ctx.aiMemoryPath
-      ? '- O ai-memory está ligado: no começo, procure handoff e decisões do projeto pelas ferramentas do ai-memory; ao fim, registre as decisões duráveis. Workers do Codex também rodam por `ai-memory run`.'
+      ? '- O ai-memory está ligado: no começo, procure handoff e decisões do projeto pelas ferramentas do ai-memory; ao fim, registre as decisões duráveis. Workers do Codex rodam direto (o orquestrador já ocupa a workstream do ai-memory); a captura deles vem dos hooks do ai-memory no Codex.'
       : '- Memória compartilhada (ai-memory) desligada nesta sessão.',
     '',
     '## Relatório ao usuário',

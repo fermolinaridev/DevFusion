@@ -53,5 +53,9 @@ Estimativa inicial de referência: 13 semanas de trabalho individual; não é pr
 ## 9 — Dev Orchestrator
 - [x] Orquestrador oficial (Claude Code ou Codex) que distribui tarefas para workers com modelo e esforço por classe de tarefa, workers visíveis em colunas, Parar tudo, ai-memory. Ver [20-FASE9-ORQUESTRADOR.md](20-FASE9-ORQUESTRADOR.md) (macOS testado com CLIs reais; Windows pendente).
 
+## 10 — Acesso pela rede de casa
+- [x] Celular (ver agentes, workers, tasks, uso e controlar o limite) e computador ↔ computador (controle total) na rede local, com pareamento por aparelho e TLS. Ver [21-FASE10-ACESSO-REMOTO.md](21-FASE10-ACESSO-REMOTO.md) (macOS testado com duas instâncias e na rede local; falta o teste no celular de verdade e entre Mac e PC).
+- [ ] Fora de casa (Tailscale), numa fase seguinte.
+
 ## Critério de lançamento
 Em instalação limpa o aplicativo verifica o ambiente, permite instalar/autenticar por fluxos oficiais e abrir um workspace com dois terminais. O usuário consegue encaminhar uma tarefa, revisar o resultado, salvar histórico e interromper processos. Automação só entra no release quando validada. Testes e limitações documentados; nenhum segredo armazenado.

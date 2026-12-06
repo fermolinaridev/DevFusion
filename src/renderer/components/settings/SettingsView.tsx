@@ -4,6 +4,7 @@ import { useAppStore } from '../../stores/appStore';
 import { useUpdateStore } from '../../stores/updateStore';
 import { useDoctorStore } from '../../stores/doctorStore';
 import { InstallDialog } from '../system-doctor/InstallDialog';
+import { RemoteFields } from '../remote/RemoteFields';
 import { Button } from '../ui/Modal';
 import { CLAUDE_MODELS, CODEX_MODELS, EFFORTS, EFFORT_LABEL, ORCH_TIERS, TIER_HINT, TIER_LABEL, modelLabel, type OrchestratorSettings } from '@shared/orchestrator';
 
@@ -42,6 +43,7 @@ export function SettingsView() {
       <PersonalizationFields />
       <OrchestratorFields />
       <AiMemoryFields />
+      <RemoteFields />
       <UpdateFields />
       <DiagnosticsFields />
       <p className="text-xs text-muted">Atalhos de teclado: ⌘/Ctrl+Shift+/ mostra a lista.</p>

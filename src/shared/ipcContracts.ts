@@ -17,6 +17,7 @@ import type { UsageReport } from './usage';
 import type { BudgetState } from './budget';
 import type { UpdateStatus } from './updates';
 import { WorkerStopArgsSchema, type WorkersSnapshot } from './orchestrator';
+import { RemoteConnectArgsSchema, RemoteDeviceArgsSchema, RemotePairStartArgsSchema, RemoteServerArgsSchema, type KnownServer, type RemoteStatus } from './remote';
 import {
   ExplorerDiffArgsSchema, ExplorerListArgsSchema, GitStatusArgsSchema, WorktreeCommitArgsSchema, WorktreeCreateArgsSchema, WorktreeIdArgsSchema, WorktreeRemoveArgsSchema,
   type ExplorerEntry, type GitFileStatus, type GitLocation, type MergeCheck, type RepoStatus, type WorktreeInfo,
@@ -25,7 +26,8 @@ import {
 import { HistorySearchArgsSchema, OpenRecentArgsSchema, type DashboardData, type HistoryOverview, type SessionRecord } from './history';
 
 /** Envelope de resposta: erros viajam como dados, sem stack nem detalhes internos. */
-export type IpcErrorCode = 'INVALID_ARGUMENT' | 'FORBIDDEN_SENDER' | 'INTERNAL';
+/** `REMOTE_BLOCKED`: chamada pela rede de um canal que só funciona na própria máquina (Fase 10). */
+export type IpcErrorCode = 'INVALID_ARGUMENT' | 'FORBIDDEN_SENDER' | 'INTERNAL' | 'REMOTE_BLOCKED' | 'REMOTE_OFFLINE';
 export type IpcResult<T> = { ok: true; data: T } | { ok: false; error: { code: IpcErrorCode; message: string } };
 
 export const AppInfoSchema = z.object({
@@ -113,6 +115,14 @@ export const IPC_ARG_SCHEMAS = {
   [IPC.workersStop]: WorkerStopArgsSchema,
   [IPC.budgetGet]: z.undefined(),
   [IPC.budgetRestart]: z.undefined(),
+  [IPC.remoteStatus]: z.undefined(),
+  [IPC.remotePairStart]: RemotePairStartArgsSchema,
+  [IPC.remotePairCancel]: z.undefined(),
+  [IPC.remoteRevoke]: RemoteDeviceArgsSchema,
+  [IPC.remoteDisconnectAll]: z.undefined(),
+  [IPC.remoteConnect]: RemoteConnectArgsSchema,
+  [IPC.remoteOpen]: RemoteServerArgsSchema,
+  [IPC.remoteForget]: RemoteServerArgsSchema,
 } as const;
 
 /** Resultado de ações que podem falhar por motivo esperado (mensagem para o usuário). */
@@ -192,4 +202,17 @@ export interface IpcHandlers {
   [IPC.budgetGet]: () => BudgetState;
   /** Recomeça a contagem a partir do uso atual. */
   [IPC.budgetRestart]: () => Promise<BudgetState>;
+  /** Acesso pela rede de casa (Fase 10): estado do servidor e das máquinas conhecidas. */
+  [IPC.remoteStatus]: () => RemoteStatus;
+  /** Gera um código de pareamento de uso único (2 min). */
+  [IPC.remotePairStart]: (arg: { profile: 'celular' | 'computador' }) => Promise<ActionResult<RemoteStatus>>;
+  [IPC.remotePairCancel]: () => RemoteStatus;
+  /** Revoga um aparelho e derruba a conexão dele. */
+  [IPC.remoteRevoke]: (arg: { id: string }) => RemoteStatus;
+  [IPC.remoteDisconnectAll]: () => RemoteStatus;
+  /** Pareia com outra máquina (cliente) usando o código mostrado nela. */
+  [IPC.remoteConnect]: (arg: { address: string; port: number; code: string }) => Promise<ActionResult<KnownServer>>;
+  /** Abre a janela que controla a outra máquina. */
+  [IPC.remoteOpen]: (arg: { id: string }) => Promise<ActionResult<boolean>>;
+  [IPC.remoteForget]: (arg: { id: string }) => RemoteStatus;
 }

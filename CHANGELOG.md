@@ -2,13 +2,22 @@
 
 Todas as versões foram validadas no macOS (arm64). Windows e Linux passam a ser verificados pelo CI a partir da 0.2.0-beta.1.
 
+## Não lançado — Fase 10 (acesso pela rede de casa)
+- **Acesso pela rede de casa**, desligado por padrão. Ligar pede confirmação nativa. Só escuta e só aceita conexões de endereços privados da rede local, com HTTPS/WSS e um certificado gerado na própria máquina.
+- **Celular:** pareia por QR code e abre uma página no navegador, sem instalar app. Mostra agentes, orquestrador, workers, tasks e uso dos planos ao vivo, e controla o limite semanal, o nível de gasto e o modo Eco. Tem **Parar tudo**. Não tem acesso a terminal, editor nem git.
+- **Computador ↔ computador:** pareia por código e abre uma janela "Máquina (remoto)" com o DevFusion inteiro da outra máquina (terminais ao vivo, agentes, orquestrador, tasks, editor, worktrees). O certificado fica fixado e a chave é guardada no chaveiro do sistema.
+  - As confirmações aparecem na máquina de quem está controlando.
+  - Instalar e mudar o acesso remoto, o ai-memory ou os caminhos das CLIs só funcionam na própria máquina.
+- Cada aparelho tem um token próprio; o servidor guarda só o hash. Revogar derruba na hora. Faixa "Conectado pela rede" com Desconectar, e auditoria das ações remotas.
+- Dependências novas: `ws`, `qrcode`, `selfsigned` (versões fixas).
+
 ## Não lançado — Fase 9 (Dev Orchestrator)
 - Modo **Dev Orchestrator**: três colunas, com workers do Claude, o orquestrador e workers do Codex.
   - O orquestrador é o Claude Code (Opus 5.5, esforço alto) ou o Codex (GPT-6.2-Astra, esforço alto), iniciado com flags oficiais.
   - Recebe instruções de gerente de projeto e um roster de workers por classe de tarefa (trivial, rotina, complexa, crítica) com modelo e esforço configuráveis.
   - Workers do Claude são subagentes oficiais (`--agents`). Workers do Codex usam `codex exec --json` por um script gerado, com limite de simultâneos.
   - O app só observa (hooks oficiais e arquivos de eventos) e mostra os cards. Parar tudo encerra o orquestrador e os workers.
-- ai-memory: `AI_MEMORY_AUTH_TOKEN` é repassado às CLIs quando o usuário o exporta (MCP do ai-memory no Codex). Workers do Codex passam por `ai-memory run` quando a integração está ligada.
+- ai-memory: `AI_MEMORY_AUTH_TOKEN` é repassado às CLIs quando o usuário o exporta (MCP do ai-memory no Codex). Com a integração ligada, só o orquestrador passa por `ai-memory run`; os workers do Codex rodam direto. Corrige o erro `409 workstream is already active` que fazia os workers saírem com código 1.
 - **Nível de gasto de tokens** (Ultra baixo, Médio, Alto, Muito alto, Ultra) e botão **Eco** na barra de modo: mudam modelo e esforço por classe de tarefa e o orquestrador é informado do nível. Nos níveis prontos, tarefa complexa ou crítica continua em modelo forte.
 - **Limite de gasto semanal**: barra abaixo dos terminais para liberar uma parte da cota semanal por provedor. Ao chegar no limite, ou perto dele pelo ritmo recente, o agente é encerrado e não reinicia até aumentar ou recomeçar.
 - **Windows**: Dev Orchestrator disponível pelo Git Bash. Corrigidos o início do Claude instalado via npm ("Argumento com caractere não permitido para cmd.exe") e o uso do plano do Codex, que ficava em "Consultando…" (`spawn EINVAL`).

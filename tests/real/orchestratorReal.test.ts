@@ -15,6 +15,8 @@ import { WorkerMonitor } from '../../src/main/orchestrator/WorkerMonitor';
 import { PlatformDetector } from '../../src/main/system/PlatformDetector';
 
 const enabled = process.env['DEVFUSION_REAL_PROMPTS'] === '1';
+/** Com DEVFUSION_REAL_AIMEM=1 o líder roda por `ai-memory run`, como no app com a memória ligada. */
+const withAiMemory = process.env['DEVFUSION_REAL_AIMEM'] === '1';
 const detector = process.platform === 'win32' ? new PlatformDetector() : new PlatformDetector({ env: { HOME: process.env['HOME'], USER: process.env['USER'], PATH: '/usr/bin:/bin', LANG: process.env['LANG'] } });
 
 describe.skipIf(!enabled)('Dev Orchestrator com CLIs reais (envia prompts)', () => {
@@ -22,6 +24,8 @@ describe.skipIf(!enabled)('Dev Orchestrator com CLIs reais (envia prompts)', () 
     const claude = detector.locate('claude').found?.path;
     const codex = detector.locate('codex').found?.path;
     expect(claude && codex).toBeTruthy();
+    const aiMemory = withAiMemory ? detector.locate('ai-memory').found?.path ?? null : null;
+    if (withAiMemory) expect(aiMemory).toBeTruthy();
     const root = realpathSync(mkdtempSync(join(tmpdir(), 'devfusion-orch-real-')));
     const ws = join(root, 'proj');
     execFileSync('git', ['init', '-q', ws]);
@@ -29,7 +33,7 @@ describe.skipIf(!enabled)('Dev Orchestrator com CLIs reais (envia prompts)', () 
     execFileSync('git', ['-C', ws, 'add', '.']);
     execFileSync('git', ['-C', ws, '-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'calc']);
     const settings: OrchestratorSettings = { ...DEFAULT_ORCHESTRATOR, leadClaude: { model: 'claude-sonnet-5-5', effort: 'low' } };
-    const ctx = { settings, ...orchestratorPaths(join(root, 'userData')), workspacePath: ws, codexPath: codex!, aiMemoryPath: null, shPath: detector.locateSh() };
+    const ctx = { settings, ...orchestratorPaths(join(root, 'userData')), workspacePath: ws, codexPath: codex!, aiMemoryPath: aiMemory, shPath: detector.locateSh() };
     prepareOrchestrator(ctx);
     const monitor = new WorkerMonitor({ eventsDir: ctx.eventsDir, emit: () => undefined, shorten: (p) => p });
     monitor.begin('claude', settings);
@@ -41,7 +45,8 @@ describe.skipIf(!enabled)('Dev Orchestrator com CLIs reais (envia prompts)', () 
     ].join('\n');
     const args = ['-p', prompt, ...claudeLeadArgs(ctx, null), '--permission-mode', 'acceptEdits', '--allowedTools', 'Bash(sh:*)', 'Read', 'Edit'];
     const out = await new Promise<{ code: number | null; stdout: string }>((resolve) => {
-      const p = spawn(claude!, args, { cwd: ws, env: detector.childEnv(), stdio: ['ignore', 'pipe', 'inherit'] });
+      const [bin, argv] = aiMemory ? [aiMemory, ['run', '--no-exit-prompt', '--executable', claude!, 'claude', ...args]] : [claude!, args];
+      const p = spawn(bin, argv, { cwd: ws, env: detector.childEnv(), stdio: ['ignore', 'pipe', 'inherit'] });
       let stdout = ''; p.stdout.on('data', (d) => { stdout += d; });
       p.on('exit', (code) => resolve({ code, stdout }));
     });

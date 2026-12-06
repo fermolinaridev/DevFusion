@@ -9,6 +9,7 @@ import type { DashboardData, HistoryOverview, SessionRecord } from '../shared/hi
 import type { UpdateStatus } from '../shared/updates';
 import type { WorkersSnapshot } from '../shared/orchestrator';
 import type { BudgetState } from '../shared/budget';
+import type { KnownServer, RemoteProfile, RemoteStatus } from '../shared/remote';
 
 export interface DevFusionApi {
   app: {
@@ -132,6 +133,18 @@ export interface DevFusionApi {
     get(): Promise<IpcResult<BudgetState>>;
     restart(): Promise<IpcResult<BudgetState>>;
     onChanged(cb: (s: BudgetState) => void): () => void;
+  };
+  /** Acesso pela rede de casa (Fase 10). Só funciona na própria máquina. */
+  remote: {
+    status(): Promise<IpcResult<RemoteStatus>>;
+    pairStart(profile: RemoteProfile): Promise<IpcResult<ActionResult<RemoteStatus>>>;
+    pairCancel(): Promise<IpcResult<RemoteStatus>>;
+    revoke(id: string): Promise<IpcResult<RemoteStatus>>;
+    disconnectAll(): Promise<IpcResult<RemoteStatus>>;
+    connect(address: string, port: number, code: string): Promise<IpcResult<ActionResult<KnownServer>>>;
+    open(id: string): Promise<IpcResult<ActionResult<boolean>>>;
+    forget(id: string): Promise<IpcResult<RemoteStatus>>;
+    onChanged(cb: (s: RemoteStatus) => void): () => void;
   };
 }
 

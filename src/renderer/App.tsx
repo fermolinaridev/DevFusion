@@ -25,6 +25,8 @@ import { ModeBar } from './components/orchestrator/ModeBar';
 import { WorkersColumn } from './components/orchestrator/WorkersColumn';
 import { BudgetBar } from './components/usage/BudgetBar';
 import { useBudgetStore } from './stores/budgetStore';
+import { useRemoteStore } from './stores/remoteStore';
+import { RemoteBanner } from './components/remote/RemoteBanner';
 
 export function App() {
   const { status, error, settings, load, info } = useAppStore();
@@ -49,6 +51,8 @@ export function App() {
   useEffect(() => initWorkers(), [initWorkers]);
   const initBudget = useBudgetStore((s) => s.init);
   useEffect(() => initBudget(), [initBudget]);
+  const initRemote = useRemoteStore((s) => s.init);
+  useEffect(() => initRemote(), [initRemote]);
   const orch = settings.orchestrator;
   const orchestratorMode = orch.enabled;
 
@@ -70,6 +74,7 @@ export function App() {
   return (
     <div className="flex h-full flex-col">
       <Header />
+      <RemoteBanner />
       <DoctorBanner />
       <div className="flex min-h-0 flex-1">
         <Sidebar />

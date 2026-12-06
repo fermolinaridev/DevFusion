@@ -106,8 +106,15 @@ test('pacote contém só o código compilado e dependências de produção', () 
   const files = listAsar(asarPath());
   const top = new Set(files.map((f) => f.split('/')[1]));
   expect([...top].sort()).toEqual(['node_modules', 'out', 'package.json']);
-  const modules = new Set(files.filter((f) => f.startsWith('/node_modules/')).map((f) => f.split('/')[2]));
-  expect([...modules].sort()).toEqual(['node-pty', 'zod']);
+  const modules = new Set(files.filter((f) => f.startsWith('/node_modules/')).map((f) => { const p = f.split('/'); return p[2]!.startsWith('@') ? `${p[2]}/${p[3]}` : p[2]!; }));
+  // Dependências diretas de produção (Fase 10 trouxe ws, qrcode e selfsigned)…
+  for (const dep of ['node-pty', 'zod', 'ws', 'qrcode', 'selfsigned']) expect(modules.has(dep), dep).toBe(true);
+  // …e nada além do que o package-lock marca como produção (nenhuma dependência de desenvolvimento vaza).
+  const lock = JSON.parse(readFileSync(join(__dirname, '../../package-lock.json'), 'utf8')) as { packages: Record<string, { dev?: boolean }> };
+  // O empacotador sobe para o topo versões que o npm deixa aninhadas (ex.: o yargs do qrcode).
+  const prod = new Set(Object.entries(lock.packages).filter(([k, v]) => k.includes('node_modules/') && v.dev !== true).map(([k]) => k.slice(k.lastIndexOf('node_modules/') + 13)));
+  const notProd = [...modules].filter((m) => !prod.has(m));
+  expect(notProd).toEqual([]);
   const forbidden = files.filter((f) => /\.env|\.map$|\.pdb$|\/(tests?|poc|docs|src|deps)\//.test(f) || /\.(ts|tsx|md)$/.test(f) && !f.endsWith('.d.ts') && !f.endsWith('.d.cts'));
   expect(forbidden).toEqual([]);
   // Binário nativo do node-pty presente e só da plataforma empacotada.

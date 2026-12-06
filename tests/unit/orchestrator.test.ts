@@ -169,15 +169,17 @@ describe('Dev Orchestrator: script do worker do Codex e monitor', { timeout: 40_
     expect(monitor.refresh().workers[0]!.task).toBe(task);
   });
 
-  it('com ai-memory: o worker passa por `ai-memory run --no-exit-prompt --executable <codex> codex exec …`', async () => {
+  it('com ai-memory: o worker chama o Codex direto (o orquestrador já ocupa a workstream; outro `ai-memory run` daria 409)', async () => {
     const mem = join(root, 'bin', 'ai-memory');
-    writeFileSync(mem, `#!/bin/sh\nprintf '%s\\n' "$@" > "$MEM_LOG"\nshift 4\nshift\nexec "$CODEX_BIN" "$@"\n`); chmodSync(mem, 0o755);
+    const memLog = join(root, 'mem.txt');
+    writeFileSync(mem, `#!/bin/sh\necho chamado > "$MEM_LOG"\nexit 1\n`); chmodSync(mem, 0o755);
     const c2 = ctxFor({ aiMemoryPath: mem });
     prepareOrchestrator(c2);
-    const memLog = join(root, 'mem.txt');
-    const r = await run(SH, [c2.scriptPath, 'trivial', c2.workspacePath, 'oi'], { ARGV_LOG: argvLog, MEM_LOG: memLog, CODEX_BIN: c2.codexPath! });
+    expect(readFileSync(c2.scriptPath, 'utf8')).not.toContain(mem);
+    const r = await run(SH, [c2.scriptPath, 'trivial', c2.workspacePath, 'oi'], { ARGV_LOG: argvLog, MEM_LOG: memLog });
     expect(r.code).toBe(0);
-    expect(readFileSync(memLog, 'utf8').trim().split('\n').slice(0, 7)).toEqual(['run', '--no-exit-prompt', '--executable', sp(c2.codexPath!), 'codex', 'exec', '--json']);
+    expect(existsSync(memLog)).toBe(false);
+    expect(readFileSync(argvLog, 'utf8').trim().split('\n').at(-1)).toBe('oi');
   });
 
   it('hooks oficiais do Claude: o comando grava o evento e o monitor monta o worker do roster', async () => {

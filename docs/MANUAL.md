@@ -76,6 +76,20 @@ Para o Codex continuar de onde o Claude parou:
 - Abra o `codex` uma vez no seu terminal e escolha **Trust all and continue** nos hooks novos.
 - Exporte `AI_MEMORY_AUTH_TOKEN` no ambiente de onde abre o DevFusion. É a única variável com token que o app repassa às CLIs, e ele nunca lê o arquivo do token.
 
+## 5b. Acesso pela rede de casa (celular e outro computador)
+Desligado por padrão. Só funciona na rede local (Wi-Fi ou cabo de casa); fora de casa ainda não.
+1. Na máquina que vai ser acompanhada ou controlada: **Configurações → Acesso pela rede de casa → Ligar o acesso remoto** e confirme. Se o sistema perguntar sobre o firewall, permita só em **redes privadas**.
+2. **Celular:** clique em **Parear celular** e leia o QR code com a câmera. O navegador avisa uma vez que o certificado não é conhecido. Confira que o endereço é o que aparece embaixo do QR e aceite. No celular dá para:
+   - ver os agentes, o orquestrador, os workers, as tasks e o uso dos planos;
+   - mudar o nível de gasto, o modo Eco e o limite semanal;
+   - usar **Parar tudo**.
+
+   O celular não tem acesso a terminal, editor nem git.
+3. **Outro computador:** clique em **Parear computador**. No outro DevFusion, abra **Configurações → Controlar outra máquina**, digite o endereço, a porta e o código e clique em **Parear**, depois em **Abrir**. A janela "Máquina (remoto)" controla tudo da outra máquina. As confirmações (merge, remover worktree etc.) aparecem na sua tela. Instalar e mudar o acesso remoto só funcionam sentado na máquina.
+4. **Revogar** tira o acesso de um aparelho na hora. **Desconectar**, na faixa do topo, derruba quem está conectado agora.
+
+Detalhes e limitações: [21-FASE10-ACESSO-REMOTO.md](21-FASE10-ACESSO-REMOTO.md).
+
 ## 6. Atualizações
 Em **Configurações → Atualizações**, o app consulta a lista pública de releases no GitHub (no máximo uma vez por dia; pode ser desligado) e avisa na barra de status. Ele **não baixa nada**: **Abrir página da versão** leva à release, e você baixa, confere o SHA-256 e instala por cima.
 
@@ -85,7 +99,7 @@ Em **Configurações → Atualizações**, o app consulta a lista pública de re
 | Banco, configurações, worktrees | `%APPDATA%\DevFusion` | `~/Library/Application Support/DevFusion` | `~/.config/DevFusion` |
 | Logs (sanitizados, 3 × 1 MB) | `…\DevFusion\logs` | `…/DevFusion/logs` | `…/DevFusion/logs` |
 
-Nenhuma senha, token ou API key é armazenada pelo DevFusion. Para relatar um problema use **Configurações → Exportar diagnóstico**. O arquivo sai sem e-mails, tokens ou caminhos da sua pasta pessoal.
+Nenhuma senha, token ou API key dos provedores é armazenada pelo DevFusion. Com o acesso remoto, ficam em `…/DevFusion/remote` o certificado da máquina, os aparelhos pareados (só o hash da chave de cada um) e, no computador que controla outro, a chave daquela máquina, cifrada pelo chaveiro do sistema. Para relatar um problema use **Configurações → Exportar diagnóstico**. O arquivo sai sem e-mails, tokens ou caminhos da sua pasta pessoal.
 
 ## 8. Desinstalar
 - **Windows**: Configurações → Aplicativos → DevFusion → Desinstalar.

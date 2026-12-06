@@ -126,6 +126,17 @@ const api: DevFusionApi = Object.freeze({
     restart: () => ipcRenderer.invoke(IPC.budgetRestart),
     onChanged: (cb: (s: never) => void) => subscribe(IPC_EVENTS.budget, cb),
   }),
+  remote: Object.freeze({
+    status: () => ipcRenderer.invoke(IPC.remoteStatus),
+    pairStart: (profile: unknown) => ipcRenderer.invoke(IPC.remotePairStart, { profile }),
+    pairCancel: () => ipcRenderer.invoke(IPC.remotePairCancel),
+    revoke: (id: unknown) => ipcRenderer.invoke(IPC.remoteRevoke, { id }),
+    disconnectAll: () => ipcRenderer.invoke(IPC.remoteDisconnectAll),
+    connect: (address: unknown, port: unknown, code: unknown) => ipcRenderer.invoke(IPC.remoteConnect, { address, port, code }),
+    open: (id: unknown) => ipcRenderer.invoke(IPC.remoteOpen, { id }),
+    forget: (id: unknown) => ipcRenderer.invoke(IPC.remoteForget, { id }),
+    onChanged: (cb: (s: never) => void) => subscribe(IPC_EVENTS.remote, cb),
+  }),
 } as DevFusionApi);
 
 contextBridge.exposeInMainWorld('devfusion', api);

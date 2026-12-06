@@ -1,9 +1,10 @@
-import { app, BrowserWindow, dialog, Notification, session } from 'electron';
+import { app, BrowserWindow, dialog, Notification, powerSaveBlocker, safeStorage, session } from 'electron';
+import QRCode from 'qrcode';
 import { writeFile } from 'node:fs/promises';
 import type { GitLocation, RepoStatus } from '@shared/git';
 import * as nodePty from 'node-pty';
 import { statfs } from 'node:fs/promises';
-import { dirname, isAbsolute, join } from 'node:path';
+import { basename, dirname, isAbsolute, join } from 'node:path';
 import type { InstallMethod } from '@shared/doctor';
 import { IPC, IPC_EVENTS, type IpcEvent } from '@shared/ipcChannels';
 import type { AppInfo, IpcHandlers } from '@shared/ipcContracts';
@@ -32,7 +33,9 @@ import { DependencyRepository } from './database/repositories/DependencyReposito
 import { SessionRepository } from './database/repositories/SessionRepository';
 import { SettingsRepository } from './database/repositories/SettingsRepository';
 import { WorkspaceRepository } from './database/repositories/WorkspaceRepository';
-import { registerIpc } from './ipc/registerIpc';
+import { registerIpc, type RemoteWindowRoute } from './ipc/registerIpc';
+import { RemoteHub } from './remote/RemoteHub';
+import { remoteCaller } from './remote/caller';
 import { configureLogFile, createLogger, tailLog } from './logging/logger';
 import { hardenSession, hardenWindow, rendererEntry, secureWebPreferences } from './security/electronSecurity';
 import { defaultConnectivityTargets, tlsProbe } from './system/checks';
@@ -62,7 +65,7 @@ process.on('unhandledRejection', (e) => log.error('Promessa rejeitada sem tratam
 // Sandbox em todos os renderers (além do sandbox configurado por janela).
 app.enableSandbox();
 // Variáveis só para testes/desenvolvimento: ignoradas no app empacotado.
-if (app.isPackaged) for (const k of ['DEVFUSION_TOOL_PATH', 'DEVFUSION_CONNECTIVITY_TARGETS', 'DEVFUSION_MIN_FREE_DISK_BYTES', 'DEVFUSION_USER_DATA_DIR', 'DEVFUSION_SUPPRESS_EXTERNAL_OPEN', 'DEVFUSION_UPDATE_FEED']) delete process.env[k];
+if (app.isPackaged) for (const k of ['DEVFUSION_TOOL_PATH', 'DEVFUSION_CONNECTIVITY_TARGETS', 'DEVFUSION_MIN_FREE_DISK_BYTES', 'DEVFUSION_USER_DATA_DIR', 'DEVFUSION_SUPPRESS_EXTERNAL_OPEN', 'DEVFUSION_UPDATE_FEED', 'DEVFUSION_REMOTE_BIND', 'DEVFUSION_TEST_PLAIN_SECRETS']) delete process.env[k];
 configureExternalOpen({ suppress: process.env['DEVFUSION_SUPPRESS_EXTERNAL_OPEN'] === '1', log });
 
 // Diretório de dados alternativo (usado pelos testes E2E para isolamento).
@@ -77,6 +80,9 @@ if (!app.requestSingleInstanceLock()) {
   let agents: AgentService | null = null;
   let usage: UsageService | null = null;
   let workerMonitor: WorkerMonitor | null = null;
+  let remoteHub: RemoteHub | null = null;
+  /** Janelas que controlam outra máquina (webContents.id → rota pela rede). */
+  const remoteWindows = new Map<number, RemoteWindowRoute & { serverId: string }>();
   let quitting = false;
   /** App encerrando (qualquer motivo): não recarregar o renderer. */
   let appQuitting = false;
@@ -85,6 +91,8 @@ if (!app.requestSingleInstanceLock()) {
 
   const send = (event: IpcEvent, payload: unknown) => {
     if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(event, payload);
+    // Acesso pela rede de casa (Fase 10): os mesmos eventos vão para os aparelhos conectados.
+    remoteHub?.broadcast(event, payload);
   };
 
   app.on('second-instance', () => {
@@ -377,6 +385,34 @@ if (!app.requestSingleInstanceLock()) {
       return true;
     };
 
+    // Acesso pela rede de casa (Fase 10): o roteador da IPC também atende os aparelhos pareados.
+    let routerDispatch: ReturnType<typeof registerIpc> | null = null;
+    const plainSecrets = !app.isPackaged && process.env['DEVFUSION_TEST_PLAIN_SECRETS'] === '1';
+    const keychainMissing = 'O chaveiro do sistema não está disponível para guardar a chave da outra máquina.';
+    const hub = new RemoteHub({
+      userData,
+      settings: () => settings.getAll(),
+      dispatch: (channel, arg) => routerDispatch ? routerDispatch(channel, { isTrustedSender: true }, arg) : Promise.resolve({ ok: false, error: { code: 'INTERNAL', message: 'Iniciando' } }),
+      handlers: () => handlers,
+      workspaceName: () => { const p = workspace.currentPath(); return p ? basename(p) : null; },
+      homeDir: app.getPath('home'),
+      audit: (action, target, metadata) => audit.record(action, target, metadata),
+      emitStatus: (st) => { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send(IPC_EVENTS.remote, st); },
+      encrypt: (plain) => {
+        if (plainSecrets) return `plain:${plain}`;
+        if (!safeStorage.isEncryptionAvailable() || (process.platform === 'linux' && safeStorage.getSelectedStorageBackend() === 'basic_text')) throw new Error(keychainMissing);
+        return safeStorage.encryptString(plain).toString('base64');
+      },
+      decrypt: (enc) => {
+        if (enc.startsWith('plain:')) { if (!plainSecrets) throw new Error(keychainMissing); return enc.slice(6); }
+        return safeStorage.decryptString(Buffer.from(enc, 'base64'));
+      },
+      qr: async (text) => { try { return await QRCode.toDataURL(text, { errorCorrectionLevel: 'M', margin: 1, width: 280 }); } catch { return null; } },
+      ...(!app.isPackaged && process.env['DEVFUSION_REMOTE_BIND'] ? { bindAddresses: () => process.env['DEVFUSION_REMOTE_BIND']!.split(',').map((a) => a.trim()).filter(Boolean) } : {}),
+      log,
+    });
+    remoteHub = hub;
+
     const handlers: IpcHandlers = {
       [IPC.appGetInfo]: (): AppInfo => ({
         appVersion: app.getVersion(),
@@ -396,6 +432,15 @@ if (!app.requestSingleInstanceLock()) {
           ], 'Ligar');
           if (!ok) return settings.getAll();
         }
+        if (key === 'remoteAccess' && (value as Settings['remoteAccess']).enabled && !settings.getAll().remoteAccess.enabled) {
+          const ok = await confirmNative(mainWindow, 'Acesso pela rede de casa', 'Ligar o acesso remoto ao DevFusion?', [
+            `O DevFusion passa a atender na porta ${(value as Settings['remoteAccess']).port}, só em endereços da rede local (Wi-Fi ou cabo de casa). Conexões de fora da rede local são recusadas.`,
+            'Só aparelhos que você parear entram: o celular vê os agentes, os workers, as tasks e o uso, e controla o limite; um computador pareado controla tudo, inclusive os terminais.',
+            'A conexão é criptografada com um certificado gerado nesta máquina. No celular o navegador avisa uma vez que o certificado não é conhecido.',
+            'O sistema pode perguntar se libera a porta no firewall. Desligue quando quiser; as conexões abertas caem na hora.',
+          ], 'Ligar');
+          if (!ok) return settings.getAll();
+        }
         const budgetBefore = settings.getAll().weeklyBudget;
         const next = settings.set(key, value as never);
         if (key === 'weeklyBudget') {
@@ -403,6 +448,7 @@ if (!app.requestSingleInstanceLock()) {
           if (next.weeklyBudget.enabled) void usageService.refresh().catch(() => undefined);
         }
         if (key === 'aiMemory') log.info('Integração ai-memory', { runAgents: next.aiMemory.runAgents });
+        if (key === 'remoteAccess') { audit.record('remote.settings', null, { enabled: next.remoteAccess.enabled, port: next.remoteAccess.port }); void remoteHub?.sync(); }
         // Caminho de CLI alterado: revalida as ferramentas afetadas.
         if (key === 'cliPaths') void doctor.run(['git', 'claude', 'codex']);
         return next;
@@ -613,10 +659,68 @@ if (!app.requestSingleInstanceLock()) {
         if (err) throw new GitOpError(err);
         return true;
       }),
+      [IPC.remoteStatus]: () => hub.status(),
+      [IPC.remotePairStart]: ({ profile }) => hub.pairStart(profile),
+      [IPC.remotePairCancel]: () => hub.pairCancel(),
+      [IPC.remoteRevoke]: ({ id }) => { hub.server.revoke(id); return hub.status(); },
+      [IPC.remoteDisconnectAll]: () => { hub.server.disconnectAll(); return hub.status(); },
+      [IPC.remoteConnect]: async ({ address, port, code }) => {
+        const r = await hub.connect(address, port, code);
+        audit.record('remote.connect-to', r.ok ? r.value.name : address, { ok: r.ok });
+        return r;
+      },
+      [IPC.remoteOpen]: ({ id }) => openRemoteWindow(id),
+      [IPC.remoteForget]: ({ id }) => {
+        for (const r of remoteWindows.values()) if (r.serverId === id && !r.window.isDestroyed()) r.window.close();
+        hub.client.forget(id);
+        audit.record('remote.forget', id, {});
+        return hub.status();
+      },
     };
-    registerIpc(handlers, () => mainWindow, log);
+    const dispatch = registerIpc(handlers, () => mainWindow, log, (sender) => remoteWindows.get(sender.id) ?? null);
 
-    mainWindow = createMainWindow();
+    /** Abre (ou foca) a janela que controla outra máquina pareada. */
+    async function openRemoteWindow(id: string): Promise<{ ok: true; value: boolean } | { ok: false; reason: string }> {
+      const known = hub.client.get(id);
+      if (!known) return { ok: false, reason: 'Máquina não encontrada. Pareie de novo.' };
+      for (const r of remoteWindows.values()) if (r.serverId === id && !r.window.isDestroyed()) { r.window.focus(); return { ok: true, value: true }; }
+      let win: BrowserWindow | null = null;
+      const alive = () => (win && !win.isDestroyed() ? win : null);
+      let remoteSession: Awaited<ReturnType<typeof hub.openSession>>;
+      try {
+        remoteSession = await hub.openSession(id, {
+          onEvent: (event, payload) => { const w = alive(); if (w && hub.isEventName(event)) w.webContents.send(event, payload); },
+          onConfirm: async (q) => confirmNative(alive(), `${known.name} (remoto): ${q.title}`, q.message, [...q.details, `Esta ação acontece em ${known.name}.`], q.okLabel),
+          onLost: (reason) => {
+            const w = alive();
+            if (!w) return;
+            void dialog.showMessageBox(w, { type: 'warning', title: 'DevFusion', message: `Conexão com ${known.name} perdida`, detail: reason, buttons: ['Fechar'], noLink: true }).then(() => alive()?.close());
+          },
+          onReconnected: () => alive()?.webContents.reload(),
+        });
+      } catch (e) {
+        return { ok: false, reason: (e as Error).message };
+      }
+      win = createAppWindow({ remote: known.name });
+      const wcId = win.webContents.id;
+      remoteWindows.set(wcId, { window: win, forward: remoteSession.call, serverId: id });
+      win.on('closed', () => { remoteWindows.delete(wcId); remoteSession.close(); });
+      log.info('Acesso remoto: controlando outra máquina', { machine: known.name });
+      return { ok: true, value: true };
+    }
+
+    // Mantém o computador acordado enquanto há agentes trabalhando (opção do acesso remoto).
+    let awakeId: number | null = null;
+    setInterval(() => {
+      const r = settings.getAll().remoteAccess;
+      const want = r.enabled && r.keepAwake && (agentService.list().some((a) => a.status === 'running') || workers.hasRunning());
+      if (want && awakeId === null) awakeId = powerSaveBlocker.start('prevent-app-suspension');
+      else if (!want && awakeId !== null) { powerSaveBlocker.stop(awakeId); awakeId = null; }
+    }, 15_000).unref();
+    void hub.sync();
+
+    routerDispatch = dispatch;
+    mainWindow = createAppWindow();
     mainWindow.on('closed', () => { mainWindow = null; });
     // Recuperação: renderer caiu → registra e recarrega; terminais se reanexam pelo buffer.
     mainWindow.webContents.on('render-process-gone', (_e, details) => {
@@ -660,14 +764,17 @@ if (!app.requestSingleInstanceLock()) {
     event.preventDefault();
     quitting = true;
     workerMonitor?.stopAll();
-    void agents.stopAll().finally(() => app.quit());
+    void Promise.allSettled([agents.stopAll(), remoteHub?.stop()]).finally(() => app.quit());
   });
-  app.on('will-quit', () => { usage?.stop(); workerMonitor?.dispose(); try { db?.close(); } catch { /* já fechado */ } });
+  app.on('will-quit', () => { void remoteHub?.stop(); usage?.stop(); workerMonitor?.dispose(); try { db?.close(); } catch { /* já fechado */ } });
 }
 
 /** Confirmação final da instalação em diálogo nativo do main (não pode ser forjada pelo renderer). */
 /** Confirmação genérica em diálogo nativo do main (não pode ser forjada pelo renderer). */
 async function confirmNative(win: BrowserWindow | null, title: string, message: string, details: string[], okLabel: string): Promise<boolean> {
+  // Chamada vinda de outra máquina: a confirmação aparece lá, onde a pessoa está (celular nunca confirma).
+  const caller = remoteCaller.getStore();
+  if (caller) return caller.profile === 'computador' ? caller.confirm(title, message, details, okLabel) : false;
   const opts: Electron.MessageBoxOptions = { type: 'question', title, message, detail: details.join('\n\n'), buttons: ['Cancelar', okLabel], defaultId: 0, cancelId: 0, noLink: true };
   const { response } = win ? await dialog.showMessageBox(win, opts) : await dialog.showMessageBox(opts);
   return response === 1;
@@ -690,6 +797,7 @@ function slugify(title: string): string {
 }
 
 async function confirmInstall(win: BrowserWindow | null, method: InstallMethod): Promise<boolean> {
+  if (remoteCaller.getStore()) return false; // instalar só sentado na máquina
   const detail = [
     `Comando: ${method.commandDisplay ?? '—'}`,
     `Origem oficial: ${method.sourceUrl}`,
@@ -711,21 +819,24 @@ async function confirmInstall(win: BrowserWindow | null, method: InstallMethod):
   return response === 1;
 }
 
-function createMainWindow(): BrowserWindow {
+/** Janela do app. Com `remote`, é a janela que controla outra máquina (o renderer mostra a faixa). */
+function createAppWindow(query?: { remote: string }): BrowserWindow {
   const win = new BrowserWindow({
     width: 1400,
     height: 900,
     minWidth: 960,
     minHeight: 600,
     show: false,
-    title: 'DevFusion',
+    title: query ? `DevFusion — ${query.remote} (remoto)` : 'DevFusion',
     backgroundColor: '#0f1115',
     webPreferences: secureWebPreferences(join(__dirname, '../preload/index.js')),
   });
   hardenWindow(win, log);
   win.once('ready-to-show', () => win.show());
   const entry = rendererEntry();
-  if (entry.kind === 'url') void win.loadURL(entry.url);
-  else void win.loadFile(entry.file);
+  if (entry.kind === 'url') void win.loadURL(query ? `${entry.url}${entry.url.includes('?') ? '&' : '?'}${new URLSearchParams(query)}` : entry.url);
+  else void win.loadFile(entry.file, query ? { query } : undefined);
+  // O título da página não substitui o da janela remota.
+  if (query) win.on('page-title-updated', (e) => e.preventDefault());
   return win;
 }

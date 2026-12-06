@@ -62,6 +62,14 @@ export const IPC = {
   workersStop: 'workers:stop',
   budgetGet: 'budget:get',
   budgetRestart: 'budget:restart',
+  remoteStatus: 'remote:status',
+  remotePairStart: 'remote:pair-start',
+  remotePairCancel: 'remote:pair-cancel',
+  remoteRevoke: 'remote:revoke',
+  remoteDisconnectAll: 'remote:disconnect-all',
+  remoteConnect: 'remote:connect',
+  remoteOpen: 'remote:open',
+  remoteForget: 'remote:forget',
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];
@@ -82,5 +90,6 @@ export const IPC_EVENTS = {
   updates: 'event:updates',
   workers: 'event:workers',
   budget: 'event:budget',
+  remote: 'event:remote',
 } as const;
 export type IpcEvent = (typeof IPC_EVENTS)[keyof typeof IPC_EVENTS];

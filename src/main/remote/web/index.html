@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="referrer" content="no-referrer" />
+  <title>DevFusion</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">DevFusion</div>
+    <div id="machine" class="muted"></div>
+    <div id="conn" class="pill">conectando…</div>
+  </header>
+  <main id="app">
+    <section id="pair" hidden>
+      <h1>Parear este celular</h1>
+      <p class="muted">Na máquina, abra Configurações → Acesso remoto → Parear celular e leia o QR code, ou digite o código abaixo.</p>
+      <form id="pair-form">
+        <label>Código <input id="pair-code" autocomplete="one-time-code" autocapitalize="characters" maxlength="8" required /></label>
+        <label>Nome deste aparelho <input id="pair-name" maxlength="40" value="Celular" required /></label>
+        <button type="submit">Parear</button>
+      </form>
+      <p id="pair-error" class="error"></p>
+    </section>
+    <section id="dash" hidden>
+      <div class="card stop">
+        <button id="stop-all" class="danger">Parar tudo</button>
+        <p class="muted small">Encerra os agentes, o orquestrador e os workers na máquina.</p>
+      </div>
+      <h2>Agentes</h2>
+      <div id="agents" class="grid"></div>
+      <h2>Workers do orquestrador</h2>
+      <div id="workers" class="list"></div>
+      <h2>Tasks</h2>
+      <div id="tasks" class="list"></div>
+      <h2>Uso dos planos</h2>
+      <div id="usage" class="list"></div>
+      <h2>Limite de gasto</h2>
+      <div class="card">
+        <label class="row">Nível de gasto <select id="spend"></select></label>
+        <label class="row">Modo Eco <input id="eco" type="checkbox" /></label>
+        <hr />
+        <label class="row">Limite semanal ligado <input id="budget-on" type="checkbox" /></label>
+        <label class="row">Pontos da cota semanal <input id="budget-pct" type="number" min="1" max="100" inputmode="numeric" /></label>
+        <div id="budget" class="small"></div>
+        <button id="budget-restart" class="secondary">Recomeçar a contagem</button>
+      </div>
+      <p id="msg" class="error"></p>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

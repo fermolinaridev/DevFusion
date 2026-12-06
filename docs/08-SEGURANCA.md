@@ -24,3 +24,15 @@ Fase 9 ([20-FASE9-ORQUESTRADOR.md](20-FASE9-ORQUESTRADOR.md)):
 - Os eventos contêm prompts e ficam na pasta de dados do app; são apagados ao iniciar uma nova sessão do orquestrador.
 - Workers do Codex usam o sandbox oficial (`workspace-write`), nunca `--dangerously-bypass-approvals-and-sandbox` (verificado por teste).
 - Exceção à allowlist de ambiente, por decisão do usuário: `AI_MEMORY_AUTH_TOKEN` é repassado se exportado; nenhum outro token ou API key.
+
+Fase 10 ([21-FASE10-ACESSO-REMOTO.md](21-FASE10-ACESSO-REMOTO.md)): primeira porta de rede do app, **desligada por padrão**.
+- Ligar exige confirmação nativa. O servidor escuta e aceita só endereços privados (RFC 1918, loopback, link-local); CGNAT e IPs públicos são recusados.
+- HTTPS/WSS com certificado autoassinado gerado na máquina. Entre computadores o certificado fica fixado no pareamento e o token só sai depois de conferir a impressão digital.
+- Pareamento de uso único (2 min, trava após 5 erros). Token por aparelho, com só o hash SHA-256 guardado. Revogação imediata e limite de tentativas por IP.
+- Allowlist por perfil antes do mesmo roteador Zod da IPC:
+  - **celular:** só ver, limite, nível de gasto, Eco e Parar tudo;
+  - **computador:** tudo, menos instalar, diálogos de arquivo, abrir coisas na outra tela e as configurações de acesso remoto, ai-memory e caminhos das CLIs.
+- Confirmações nativas aparecem na máquina de quem controla. O celular nunca confirma nada.
+- O cookie do celular é `HttpOnly; Secure; SameSite=Strict`. POST exige a origem da própria página. A página tem CSP sem scripts inline e monta tudo com `textContent`. O estado do celular passa por `redact()`.
+- Auditoria das ações remotas. O token nunca vai para log, URL (depois do pareamento) ou renderer; o do cliente fica no `safeStorage`.
+

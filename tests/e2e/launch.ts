@@ -14,6 +14,8 @@ export interface LaunchOptions {
   minFreeDiskBytes?: number;
   /** Lista de releases simulada (servidor local); padrão: porta fechada. */
   updateFeed?: string;
+  /** Variáveis extras só de teste (ex.: DEVFUSION_REMOTE_BIND). */
+  extraEnv?: Record<string, string>;
 }
 
 export async function launch(userDataDir: string, opts: LaunchOptions): Promise<{ app: ElectronApplication; page: Page }> {
@@ -28,6 +30,7 @@ export async function launch(userDataDir: string, opts: LaunchOptions): Promise<
     // Verificação de atualização aponta para porta fechada local (sem tráfego externo nos testes).
     DEVFUSION_UPDATE_FEED: opts.updateFeed ?? 'http://127.0.0.1:9/releases',
   };
+  Object.assign(env, opts.extraEnv ?? {});
   if (opts.minFreeDiskBytes !== undefined) env['DEVFUSION_MIN_FREE_DISK_BYTES'] = String(opts.minFreeDiskBytes);
   for (const k of ['HOME', 'USER', 'TMPDIR', 'LANG', 'SystemRoot', 'APPDATA', 'LOCALAPPDATA', 'USERPROFILE', 'TEMP', 'TMP', 'ComSpec', 'PATHEXT',
     // Linux: o Electron precisa do servidor gráfico (xvfb no CI) e do barramento de sessão.
