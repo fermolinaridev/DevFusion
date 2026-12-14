@@ -30,9 +30,9 @@ O valor tem que ser igual à linha do arquivo em `SHA256SUMS.txt`.
 - Ubuntu 24.04+: se o app não abrir por causa do sandbox, o AppArmor pode estar bloqueando namespaces de usuário; prefira o `.deb`, que instala o auxiliar de sandbox com as permissões corretas.
 
 ## 2. Primeiro uso
-1. O **System Doctor** roda a cada abertura e verifica sistema, Git, Claude Code, Codex, contas, rede, Node.js e o terminal integrado.
+1. O **System Doctor** roda a cada abertura e verifica sistema, Git, Claude Code, Codex, Google Antigravity (opcional), contas, rede, Node.js e o terminal integrado.
 2. O que faltar pode ser instalado pelo próprio app (**Instalar…**). Ele mostra a origem oficial e o comando e pede a sua confirmação. Scripts baixados da internet nunca são executados pelo app: ele mostra o comando para você rodar no seu terminal.
-3. **Login**: use **Fazer login** no card do agente. O comando oficial (`claude auth login` / `codex login`) abre no terminal integrado e no navegador. O DevFusion nunca lê seus tokens.
+3. **Login**: use **Fazer login** no card do agente. O comando oficial (`claude auth login` / `codex login` / `agy login`) abre no terminal integrado e no navegador. O DevFusion nunca lê seus tokens.
 4. Escolha a pasta do projeto (**Abrir projeto**) e inicie os agentes.
 
 ## 3. Usando
@@ -40,7 +40,8 @@ O valor tem que ser igual à linha do arquivo em `SHA256SUMS.txt`.
 - **Chat compartilhado**: o texto é **colado** no terminal do agente; quem envia é o seu Enter.
 - **Encaminhar**: selecione texto num terminal (no Codex, segure ⌥ Option no macOS ou Shift no Windows/Linux) e use **Encaminhar**.
 - **Tarefas desenvolvedor/revisor**, **Git Worktrees** (um branch por agente), **editor**, **histórico** e **uso dos planos**: veja a barra lateral. Atalhos: ⌘/Ctrl+Shift+/.
-- **Parar tudo** encerra os dois agentes e os processos filhos.
+- **Parar tudo** encerra todos os agentes e os processos filhos.
+- **Google Antigravity** (opcional): instale a CLI oficial `agy` pelo comando que o System Doctor mostra (Windows: `irm https://antigravity.google/cli/install.ps1 | iex`; macOS/Linux: `curl -fsSL https://antigravity.google/cli/install.sh | bash`), clique em **Revalidar** e em **Fazer login** (conta Google). Na barra de modo, **Agentes** escolhe quais colunas aparecem (1 a 3). A cota do Antigravity é vista com `/usage` no terminal dele; o limite semanal e o Dev Orchestrator não valem para ele. Detalhes e solução de problemas: [22-ANTIGRAVITY.md](22-ANTIGRAVITY.md).
 
 - **Limite semanal** (abaixo dos terminais): ligue e escolha quanto da cota semanal aceita gastar, por exemplo 15%. Se a semana está em 8%, o agente para em 23%, ou um pouco antes se o ritmo recente indicar que o próximo passo passaria.
   - Claude e Codex têm contas separadas. Ao atingir, só a sessão daquele agente é encerrada, e ela não inicia de novo até você aumentar o limite ou clicar em **Recomeçar**. Com o Codex no limite, o orquestrador também não dispara novos workers dele.
@@ -110,5 +111,6 @@ A desinstalação **não apaga** seus dados (tabela acima). Apague a pasta manua
 
 ## 9. Limitações da beta
 - Sem assinatura de código (avisos do SmartScreen/Gatekeeper).
+- Google Antigravity integrado pela documentação oficial e testado só com uma CLI falsa; sem leitura automática da cota.
 - Windows e Linux validados por testes automatizados; ainda sem teste manual em máquinas reais.
 - O app não automatiza a conversa entre os agentes. No modo lado a lado todo envio é confirmado por você. No Dev Orchestrator quem dispara os workers é o próprio agente oficial, e o app só mostra (decisão de projeto e termos dos provedores).

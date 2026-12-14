@@ -14,6 +14,7 @@
   --accent-contrast: #ffffff;
   --claude: #c2410c;
   --codex: #0f766e;
+  --antigravity: #1a73e8;
   --warn: #a16207;
   --focus: #2563eb;
 }
@@ -28,6 +29,7 @@
   --accent-contrast: #0b1220;
   --claude: #fb923c;
   --codex: #2dd4bf;
+  --antigravity: #8ab4f8;
   --warn: #facc15;
   --focus: #60a5fa;
 }
@@ -43,6 +45,7 @@
   --color-accent-contrast: var(--accent-contrast);
   --color-claude: var(--claude);
   --color-codex: var(--codex);
+  --color-antigravity: var(--antigravity);
   --color-warn: var(--warn);
   --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;

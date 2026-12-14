@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { AgentId } from './agentIds';
 
 /** Estados de um check (docs/03-SYSTEM-DOCTOR.md). */
 export const CHECK_STATES = ['ok', 'missing', 'incompatible', 'unauthenticated', 'unknown', 'optional', 'error'] as const;
@@ -12,8 +13,10 @@ export const CHECK_IDS = [
   'git',
   'claude',
   'codex',
+  'antigravity',
   'claude-auth',
   'codex-auth',
+  'antigravity-auth',
   'net-anthropic',
   'net-openai',
   'node',
@@ -32,7 +35,7 @@ export type CheckGroup = 'system' | 'agents' | 'accounts' | 'network' | 'tools';
 
 export type SuggestedAction =
   | { kind: 'install'; dependency: InstallableDependency }
-  | { kind: 'login'; agent: 'claude' | 'codex' }
+  | { kind: 'login'; agent: AgentId }
   | { kind: 'open-docs'; docId: DocId }
   | { kind: 'configure-path'; tool: ConfigurableTool }
   | { kind: 'retry' }
@@ -66,7 +69,7 @@ export interface DoctorReport {
 
 export interface DoctorSummary {
   /** Agentes instalados e autenticados. */
-  readyAgents: Array<'claude' | 'codex'>;
+  readyAgents: AgentId[];
   /** Algum item obrigatório com problema. */
   blockingIssues: number;
   /** Modo sugerido para continuar. */
@@ -75,13 +78,13 @@ export interface DoctorSummary {
 
 // ---------------------------------------------------------------- instalação
 
-export const INSTALLABLE = ['git', 'claude', 'codex', 'node', 'ai-memory'] as const;
+export const INSTALLABLE = ['git', 'claude', 'codex', 'antigravity', 'node', 'ai-memory'] as const;
 export type InstallableDependency = (typeof INSTALLABLE)[number];
 
-export const CONFIGURABLE_TOOLS = ['git', 'claude', 'codex'] as const;
+export const CONFIGURABLE_TOOLS = ['git', 'claude', 'codex', 'antigravity'] as const;
 export type ConfigurableTool = (typeof CONFIGURABLE_TOOLS)[number];
 
-export const DOC_IDS = ['claude-setup', 'claude-auth', 'codex-cli', 'codex-auth', 'git-download', 'node-download', 'ai-memory'] as const;
+export const DOC_IDS = ['claude-setup', 'claude-auth', 'codex-cli', 'codex-auth', 'antigravity-cli', 'antigravity-auth', 'antigravity-troubleshooting', 'git-download', 'node-download', 'ai-memory'] as const;
 export type DocId = (typeof DOC_IDS)[number];
 
 export interface InstallMethod {

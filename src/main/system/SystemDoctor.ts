@@ -1,4 +1,5 @@
 import { CHECK_IDS, ON_DEMAND_CHECKS, type CheckId, type CheckResult, type DoctorReport, type DoctorSummary } from '@shared/doctor';
+import { AGENT_IDS } from '@shared/agentIds';
 import { CHECKS, type CheckContext } from './checks';
 
 export interface SystemDoctorOptions {
@@ -42,6 +43,7 @@ export class SystemDoctor {
     // Reexecutar uma CLI implica reexecutar a conta correspondente.
     if (wanted.has('claude')) wanted.add('claude-auth');
     if (wanted.has('codex')) wanted.add('codex-auth');
+    if (wanted.has('antigravity')) wanted.add('antigravity-auth');
     const defs = CHECKS.filter((c) => wanted.has(c.id));
 
     const runId = ++this.runCounter;
@@ -98,8 +100,9 @@ function merge(base: readonly CheckResult[], updates: readonly CheckResult[]): C
 
 export function summarize(results: readonly CheckResult[]): DoctorSummary {
   const ok = (id: CheckId) => results.find((r) => r.id === id)?.state === 'ok';
-  const readyAgents = (['claude', 'codex'] as const).filter((a) => ok(a) && ok(`${a}-auth`));
+  const readyAgents = AGENT_IDS.filter((a) => ok(a) && ok(`${a}-auth`));
   const blockingIssues = results.filter((r) => r.requirement === 'required' && r.state !== 'ok').length;
-  const mode = readyAgents.length === 2 ? 'full' : readyAgents.length === 1 ? 'individual' : 'degraded';
+  // Colaboração precisa de dois agentes prontos, quaisquer que sejam.
+  const mode = readyAgents.length >= 2 ? 'full' : readyAgents.length === 1 ? 'individual' : 'degraded';
   return { readyAgents, blockingIssues, mode };
 }

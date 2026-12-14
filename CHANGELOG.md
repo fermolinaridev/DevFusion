@@ -2,6 +2,20 @@
 
 Todas as versões foram validadas no macOS (arm64). Windows e Linux passam a ser verificados pelo CI a partir da 0.2.0-beta.1.
 
+## Não lançado — Google Antigravity
+- **Google Antigravity como terceiro agente**, pela CLI oficial `agy` e login com a conta Google (`agy login`). Sem API keys e sem automação: o envio continua sendo o seu Enter. Detalhes em [docs/22-ANTIGRAVITY.md](docs/22-ANTIGRAVITY.md).
+- **System Doctor:** checks opcionais "Google Antigravity" (`agy --version`) e "Conta Google (Antigravity)" (`agy login --status`).
+  - Os instaladores oficiais (PowerShell, Prompt de Comando, `install.sh`) aparecem só como instrução, nunca executados pelo app.
+  - Detecta a CLI em `%LOCALAPPDATA%\agy\bin` e `~/.local/bin`, mesmo fora do PATH, e aceita caminho configurado.
+- **Lado a lado:** escolha de 1 a 3 agentes visíveis (padrão: Claude Code e Codex).
+  - Chat com destino "Todos os abertos", e Debate/Debug colam em todos os agentes abertos.
+  - Encaminhar com seletor de destino; tarefas com revisor escolhível; worktrees para o Antigravity; atalho ⌘/Ctrl+Shift+3.
+- **Uso dos planos:** card do Antigravity como "indisponível", porque os campos de `agy usage --json` não são documentados. O botão digita `/usage` no terminal.
+  - O limite semanal não se aplica ao Antigravity.
+  - O Dev Orchestrator continua só com Claude Code e Codex.
+- **Banco:** migração 6 amplia os CHECKs de `agents` e `worktrees` sem apagar registros. O executor de migrações ganhou o procedimento seguro do SQLite para recriar tabelas.
+- **CI:** matriz com macOS Apple Silicon (`macos-latest`) e Intel (`macos-15-intel`), com E2E e app empacotado.
+
 ## Não lançado — Fase 10 (acesso pela rede de casa)
 - **Acesso pela rede de casa**, desligado por padrão. Ligar pede confirmação nativa. Só escuta e só aceita conexões de endereços privados da rede local, com HTTPS/WSS e um certificado gerado na própria máquina.
 - **Celular:** pareia por QR code e abre uma página no navegador, sem instalar app. Mostra agentes, orquestrador, workers, tasks e uso dos planos ao vivo, e controla o limite semanal, o nível de gasto e o modo Eco. Tem **Parar tudo**. Não tem acesso a terminal, editor nem git.

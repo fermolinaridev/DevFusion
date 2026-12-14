@@ -1,4 +1,4 @@
-import type { ProviderUsage, UsageReport } from '@shared/usage';
+import { ANTIGRAVITY_USAGE, type ProviderUsage, type UsageReport } from '@shared/usage';
 import type { ClaudeStatuslineBridge } from './ClaudeStatuslineBridge';
 
 export interface UsageServiceDeps {
@@ -29,7 +29,7 @@ export class UsageService {
 
   stop(): void { if (this.timer) clearInterval(this.timer); this.d.claude.stop(); }
 
-  report(): UsageReport { return { claude: this.claude, codex: this.codex }; }
+  report(): UsageReport { return { claude: this.claude, codex: this.codex, antigravity: ANTIGRAVITY_USAGE }; }
 
   async refresh(): Promise<UsageReport> {
     this.claude = this.d.claude.read();

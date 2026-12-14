@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
 import { SHORTCUTS, useShortcuts } from './lib/useShortcuts';
+import { AGENT_IDS } from '@shared/agents';
 import { Modal } from './components/ui/Modal';
 import { Group, Panel, Separator } from 'react-resizable-panels';
 import { AgentPane } from './components/layout/AgentPane';
@@ -55,6 +56,9 @@ export function App() {
   useEffect(() => initRemote(), [initRemote]);
   const orch = settings.orchestrator;
   const orchestratorMode = orch.enabled;
+  const sessions = useAgentStore((s) => s.sessions);
+  // Agente com sessão aberta nunca some da tela, mesmo que tenha sido escondido em outra janela.
+  const shown = AGENT_IDS.filter((a) => settings.visibleAgents.includes(a) || sessions[a]?.status === 'running');
 
   if (status === 'loading') {
     return <div className="flex h-full items-center justify-center text-muted" role="status">Carregando…</div>;
@@ -103,10 +107,14 @@ export function App() {
                             <Panel id="col-workers-codex" defaultSize="25%" minSize="15%"><WorkersColumn provider="codex" /></Panel>
                           </Group>
                         ) : (
-                          <Group key="direct" orientation="horizontal">
-                            <Panel id="claude" defaultSize="50%" minSize="20%"><AgentPane agent="claude" /></Panel>
-                            <Separator className="w-px" />
-                            <Panel id="codex" defaultSize="50%" minSize="20%"><AgentPane agent="codex" /></Panel>
+                          // Lado a lado: só os agentes escolhidos (1 a 3), em colunas iguais.
+                          <Group key={`direct-${shown.join('-')}`} orientation="horizontal">
+                            {shown.map((a, i) => (
+                              <Fragment key={a}>
+                                {i > 0 && <Separator className="w-px" />}
+                                <Panel id={a} defaultSize={`${100 / shown.length}%`} minSize="15%"><AgentPane agent={a} /></Panel>
+                              </Fragment>
+                            ))}
                           </Group>
                         )}
                       </div>

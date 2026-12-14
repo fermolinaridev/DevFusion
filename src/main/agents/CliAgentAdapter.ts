@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { CheckResult } from '@shared/doctor';
+import type { CheckId, CheckResult } from '@shared/doctor';
 import type { AgentCapabilities, AgentId, AgentSessionInfo, AgentStatus, SessionKind } from '@shared/agents';
 import type { PermissionPreset } from '@shared/orchestration';
 import type { PlatformDetector, ToolName } from '../system/PlatformDetector';
@@ -23,7 +23,7 @@ export interface CliAgentDeps {
   detector: PlatformDetector;
   terminals: TerminalManager;
   configuredPath: () => string | null;
-  doctorResult: (id: 'claude' | 'codex' | 'claude-auth' | 'codex-auth') => CheckResult | null;
+  doctorResult: (id: CheckId) => CheckResult | null;
   onChange: (info: AgentSessionInfo) => void;
   onSessionCreated?: (sessionId: string, agent: AgentId, kind: SessionKind) => void;
   onSessionEnded?: (sessionId: string, status: AgentStatus, kind: SessionKind) => void;

@@ -1,3 +1,5 @@
+import { AGENT_COLOR } from '../../lib/agentStyle';
+import { focusTerminal } from '../agents/TerminalView';
 import { useEffect, useState } from 'react';
 import { AGENT_NAMES } from '@shared/agents';
 import type { ProviderUsage, UsageWindow } from '@shared/usage';
@@ -47,7 +49,8 @@ function Bar({ w, now, testId }: { w: UsageWindow; now: number; testId: string }
 function ProviderCard({ u, now }: { u: ProviderUsage; now: number }) {
   const claudeRunning = useAgentStore((s) => s.sessions.claude?.status === 'running' && s.sessions.claude.kind === 'agent');
   const note = u.provider === 'claude' && u.status === 'no-data' && claudeRunning ? 'Sessão do Claude ativa: aguardando a primeira resposta. Envie uma mensagem no terminal do Claude para os números aparecerem.' : u.note;
-  const color = u.provider === 'claude' ? 'text-claude' : 'text-codex';
+  const color = AGENT_COLOR[u.provider];
+  const agyRunning = useAgentStore((s) => s.sessions.antigravity?.status === 'running' && s.sessions.antigravity.kind === 'agent');
   return (
     <section className="flex flex-col gap-3 rounded border border-border bg-surface p-3" data-testid={`usage-${u.provider}`} data-status={u.status} aria-labelledby={`usage-title-${u.provider}`}>
       <div className="flex items-baseline gap-2">
@@ -64,6 +67,13 @@ function ProviderCard({ u, now }: { u: ProviderUsage; now: number }) {
         </p>
       )}
       {note && <p className="text-xs text-muted" data-testid={`usage-${u.provider}-note`}>{note}</p>}
+      {u.provider === 'antigravity' && (
+        <div>
+          {/* Só digita o comando oficial no terminal; quem envia (Enter) é o usuário. */}
+          <Button className="!px-2 !py-0.5 text-xs" disabled={!agyRunning} title={agyRunning ? 'Digita /usage no terminal do Antigravity; pressione Enter lá para ver a cota' : 'Inicie o Google Antigravity para ver a cota com /usage'}
+            onClick={() => { void window.devfusion.terminal.write('antigravity', '/usage'); focusTerminal('antigravity'); }} data-testid="usage-antigravity-open">Ver cota no terminal (/usage)</Button>
+        </div>
+      )}
       <p className="text-[11px] text-muted">Fonte: {u.source || '—'}</p>
     </section>
   );
@@ -83,7 +93,7 @@ export function UsageView() {
       </div>
       <p className="text-xs text-muted">Números informados pelas próprias CLIs oficiais, sem estimativas. Nada aqui consome a cota.</p>
       {!report && <p className="text-muted">Carregando…</p>}
-      {report && <><ProviderCard u={report.claude} now={now} /><ProviderCard u={report.codex} now={now} /></>}
+      {report && <><ProviderCard u={report.claude} now={now} /><ProviderCard u={report.codex} now={now} />{report.antigravity && <ProviderCard u={report.antigravity} now={now} />}</>}
     </div>
   );
 }

@@ -83,10 +83,10 @@ describe.skipIf(process.platform === 'win32')('SystemDoctor — cenários de ace
     const elsewhere = new FakeToolDir();
     try {
       const claude = elsewhere.add('claude', SPECS.claude(true));
-      const r = await doctorWith({ cliPaths: { git: null, codex: null, claude } }).run(['claude']);
+      const r = await doctorWith({ cliPaths: { git: null, codex: null, claude, antigravity: null } }).run(['claude']);
       expect(byId(r.results, 'claude')).toMatchObject({ state: 'ok', detail: 'Encontrado via caminho configurado.' });
       expect(byId(r.results, 'claude-auth').state).toBe('ok');
-      const bad = await doctorWith({ cliPaths: { git: null, codex: null, claude: '/nao/existe/claude' } }).run(['claude']);
+      const bad = await doctorWith({ cliPaths: { git: null, codex: null, claude: '/nao/existe/claude', antigravity: null } }).run(['claude']);
       expect(byId(bad.results, 'claude').state).toBe('missing');
       expect(byId(bad.results, 'claude').detail).toMatch(/caminho configurado não é um executável/);
     } finally { elsewhere.cleanup(); }

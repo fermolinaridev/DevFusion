@@ -8,6 +8,7 @@ Executar toda vez que o DevFusion iniciar, antes de abrir agentes. Reexecutar ap
 | Git | git --version | Colaboração Git |
 | Claude Code | claude --version | Agente Claude |
 | Codex | codex --version | Agente Codex |
+| Google Antigravity | agy --version; conta por `agy login --status` (código 0/1) | Opcional (terceiro agente) |
 | Contas | Fluxos oficiais de status/login conforme versão | Por agente |
 | Internet | Conectividade com provedor, timeout | Agentes online |
 | Workspace | Leitura/escrita e caminho válido | Obrigatória |

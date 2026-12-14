@@ -24,6 +24,7 @@ const RELATED_CHECKS: Record<InstallableDependency, CheckId[]> = {
   git: ['git'],
   claude: ['claude', 'claude-auth'],
   codex: ['codex', 'codex-auth'],
+  antigravity: ['antigravity', 'antigravity-auth'],
   node: ['node', 'npm'],
   'ai-memory': ['ai-memory'],
 };

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AGENT_IDS } from './agentIds';
 import { DEFAULT_WEEKLY_BUDGET, WeeklyBudgetSettingsSchema } from './budget';
 import { DEFAULT_ORCHESTRATOR, OrchestratorSettingsSchema } from './orchestrator';
 import { DEFAULT_REMOTE_ACCESS, RemoteAccessSettingsSchema } from './remote';
@@ -20,7 +21,11 @@ export const SETTINGS_SCHEMA = {
   onboardingCompleted: z.boolean(),
   /** Caminhos de executáveis escolhidos pelo usuário (têm prioridade sobre o PATH). */
   cliPaths: z
-    .object({ git: AbsolutePathSchema.nullable(), claude: AbsolutePathSchema.nullable(), codex: AbsolutePathSchema.nullable() })
+    .object({
+      git: AbsolutePathSchema.nullable(), claude: AbsolutePathSchema.nullable(), codex: AbsolutePathSchema.nullable(),
+      // Opcional na entrada: configurações gravadas antes do Antigravity continuam válidas.
+      antigravity: AbsolutePathSchema.nullable().default(null),
+    })
     .strict(),
   /** Último workspace aberto (id da tabela workspaces). */
   lastWorkspaceId: z.string().uuid().nullable(),
@@ -38,6 +43,8 @@ export const SETTINGS_SCHEMA = {
   aiMemory: z.object({ runAgents: z.boolean() }).strict(),
   /** Dev Orchestrator (Fase 9): orquestrador oficial, roster de workers e limites. */
   orchestrator: OrchestratorSettingsSchema,
+  /** Agentes exibidos lado a lado no modo direto (ao menos um). */
+  visibleAgents: z.array(z.enum(AGENT_IDS)).min(1).max(AGENT_IDS.length).refine((a) => new Set(a).size === a.length, 'Agente repetido'),
   /** Limite de gasto semanal por provedor. */
   weeklyBudget: WeeklyBudgetSettingsSchema,
   /** Acesso pela rede de casa (Fase 10). Desligado por padrão. */
@@ -50,7 +57,7 @@ export type Settings = { [K in SettingKey]: z.infer<(typeof SETTINGS_SCHEMA)[K]>
 export const DEFAULT_SETTINGS: Settings = {
   theme: 'dark',
   onboardingCompleted: false,
-  cliPaths: { git: null, claude: null, codex: null },
+  cliPaths: { git: null, claude: null, codex: null, antigravity: null },
   lastWorkspaceId: null,
   maxReviewRounds: 3,
   terminalFontSize: 13,
@@ -59,6 +66,7 @@ export const DEFAULT_SETTINGS: Settings = {
   updateCheck: true,
   aiMemory: { runAgents: false },
   orchestrator: DEFAULT_ORCHESTRATOR,
+  visibleAgents: ['claude', 'codex'],
   weeklyBudget: DEFAULT_WEEKLY_BUDGET,
   remoteAccess: DEFAULT_REMOTE_ACCESS,
 };

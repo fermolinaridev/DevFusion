@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AgentId } from './agentIds';
+import type { QuotaProviderId } from './agentIds';
 
 /** Limite de gasto semanal: quantos pontos percentuais da cota semanal o usuário aceita gastar. */
 export const WeeklyBudgetSettingsSchema = z.object({
@@ -27,7 +27,7 @@ export interface BudgetState {
   enabled: boolean;
   percent: number;
   startedAt: string | null;
-  providers: Record<AgentId, ProviderBudget>;
+  providers: Record<QuotaProviderId, ProviderBudget>;
 }
 
 export const EMPTY_PROVIDER_BUDGET: ProviderBudget = { baseline: null, current: null, spent: 0, stop: null };

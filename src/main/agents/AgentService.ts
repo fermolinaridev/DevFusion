@@ -1,12 +1,14 @@
 import { homedir } from 'node:os';
 import type { AgentId, AgentSessionInfo, SessionKind } from '@shared/agents';
 import { AGENT_IDS } from '@shared/agents';
+import { ORCH_AGENTS } from '@shared/agentIds';
 import type { CheckId } from '@shared/doctor';
 import type { PermissionPreset } from '@shared/orchestration';
 import { TerminalManager, type PtyFactory, type TerminalOptions } from '../terminal/TerminalManager';
 import { CliAgentAdapter, type CliAgentDeps } from './CliAgentAdapter';
 import { CLAUDE_CONFIG } from './ClaudeCodeAdapter';
 import { CODEX_CONFIG } from './CodexAdapter';
+import { ANTIGRAVITY_CONFIG } from './AntigravityAdapter';
 
 export interface AgentServiceDeps extends Omit<CliAgentDeps, 'terminals' | 'configuredPath' | 'onChange' | 'extraAgentArgs' | 'wrapAgentLaunch'> {
   ptyFactory: PtyFactory;
@@ -38,7 +40,7 @@ export function screenTail(raw: string, maxLines = 15, maxChars = 1200): string 
   return lines.slice(-maxLines).join(' | ').slice(-maxChars);
 }
 
-/** Coordena os dois adapters e seus PTYs independentes. */
+/** Coordena os adapters (um por agente) e seus PTYs independentes. */
 export class AgentService {
   readonly terminals: TerminalManager;
   private readonly adapters: Record<AgentId, CliAgentAdapter>;
@@ -72,7 +74,7 @@ export class AgentService {
         void deps.revalidate([`${cfg.id}-auth` as CheckId]);
       },
     });
-    this.adapters = { claude: make(CLAUDE_CONFIG), codex: make(CODEX_CONFIG) };
+    this.adapters = { claude: make(CLAUDE_CONFIG), codex: make(CODEX_CONFIG), antigravity: make(ANTIGRAVITY_CONFIG) };
   }
 
   adapter(agent: AgentId): CliAgentAdapter { return this.adapters[agent]; }
@@ -91,6 +93,7 @@ export class AgentService {
     let orchestratorArgs: string[] | undefined;
     if (kind === 'agent' && orchestrator) {
       if (!this.deps.orchestratorArgs) throw new Error('O modo orquestrador não está disponível.');
+      if (!(ORCH_AGENTS as readonly AgentId[]).includes(agent)) throw new Error('O papel de orquestrador está disponível só para Claude Code e Codex.');
       if (AGENT_IDS.some((a) => this.terminals.has(a))) throw new Error('Encerre as sessões abertas antes de iniciar o orquestrador.');
       orchestratorArgs = this.deps.orchestratorArgs(agent, cwd);
     }

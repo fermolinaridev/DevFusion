@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { AgentId } from './agentIds';
+import type { OrchAgentId } from './agentIds';
 
 /**
  * Dev Orchestrator (Fase 9): um agente oficial (Claude Code ou Codex) no papel de gerente de
@@ -84,7 +84,7 @@ export type WorkerStatus = 'running' | 'completed' | 'failed' | 'stopped';
 /** Um worker observado (subagente do Claude ou `codex exec`). Só fatos lidos dos eventos. */
 export interface WorkerInfo {
   id: string;
-  provider: AgentId;
+  provider: OrchAgentId;
   /** Classe da tarefa (null = subagente fora do roster, ex.: Explore). */
   tier: OrchTier | null;
   /** Tipo do subagente ou "codex exec". */
@@ -106,7 +106,7 @@ export interface WorkerInfo {
 
 export interface WorkersSnapshot {
   /** Orquestrador em execução e qual CLI. */
-  lead: AgentId | null;
+  lead: OrchAgentId | null;
   workers: WorkerInfo[];
 }
 

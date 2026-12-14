@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AGENT_NAMES } from '@shared/agents';
+import { AGENT_IDS, AGENT_NAMES } from '@shared/agents';
 import type { DashboardData } from '@shared/history';
 import { unwrap } from '../../lib/ipc';
 import { useAgentStore } from '../../stores/agentStore';
@@ -35,7 +35,7 @@ export function DashboardView() {
       <h2 className="text-sm font-semibold">Dashboard</h2>
       <section className={card} aria-labelledby="d-agents">
         <h3 id="d-agents" className="mb-1 text-xs font-semibold text-muted uppercase">Agentes</h3>
-        {(['claude', 'codex'] as const).map((a) => {
+        {AGENT_IDS.map((a) => {
           const tool = resultOf(report, a); const auth = resultOf(report, `${a}-auth`);
           const s = sessions[a];
           return <p key={a} className="text-xs" data-testid={`dash-agent-${a}`}><strong>{AGENT_NAMES[a]}</strong> · {tool?.state === 'ok' ? tool.version : 'não instalado'} · conta {auth?.state === 'ok' ? 'ok' : auth?.state === 'unauthenticated' ? 'sem login' : '—'} · {s?.status === 'running' ? 'sessão ativa' : 'sem sessão'}</p>;
@@ -44,9 +44,9 @@ export function DashboardView() {
       </section>
       <section className={card} aria-labelledby="d-usage">
         <h3 id="d-usage" className="mb-1 text-xs font-semibold text-muted uppercase">Uso dos planos</h3>
-        {(['claude', 'codex'] as const).map((a) => {
+        {AGENT_IDS.map((a) => {
           const u = usage?.[a];
-          return <p key={a} className="text-xs" data-testid={`dash-usage-${a}`}><strong>{AGENT_NAMES[a]}</strong>: {u?.status === 'ok' ? u.windows.map((w) => `${w.label} ${w.usedPercent}%`).join(' · ') : 'sem dados'}</p>;
+          return <p key={a} className="text-xs" data-testid={`dash-usage-${a}`}><strong>{AGENT_NAMES[a]}</strong>: {u?.status === 'ok' ? u.windows.map((w) => `${w.label} ${w.usedPercent}%`).join(' · ') : a === 'antigravity' ? 'veja /usage no terminal' : 'sem dados'}</p>;
         })}
         <Button variant="ghost" className="!px-0 text-xs" onClick={() => setView('usage')}>Ver detalhes</Button>
       </section>

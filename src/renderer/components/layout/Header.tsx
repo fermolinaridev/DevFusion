@@ -1,3 +1,4 @@
+import { AGENT_IDS } from '@shared/agents';
 import { useAgentStore } from '../../stores/agentStore';
 import { useDoctorStore } from '../../stores/doctorStore';
 
@@ -7,7 +8,7 @@ export function Header() {
   const workspaceError = useAgentStore((s) => s.workspaceError);
   const chooseWorkspace = useAgentStore((s) => s.chooseWorkspace);
   const ready = report?.summary.readyAgents.length ?? 0;
-  const summary = !report || (report.running && report.results.length === 0) ? 'verificando…' : `${ready} de 2 prontos`;
+  const summary = !report || (report.running && report.results.length === 0) ? 'verificando…' : `${ready} de ${AGENT_IDS.length} prontos`;
   return (
     <header className="flex h-10 shrink-0 items-center gap-3 border-b border-border bg-surface px-3">
       <span className="font-semibold tracking-tight">DevFusion</span>

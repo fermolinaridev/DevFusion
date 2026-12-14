@@ -61,14 +61,25 @@ export function migrate(db: Db, migrations: readonly Migration[] = MIGRATIONS): 
       if (existing !== m.name) throw new MigrationError(`Migração ${m.version} divergente: banco tem "${existing}", código tem "${m.name}"`);
       continue;
     }
-    db.exec('BEGIN IMMEDIATE;');
+    // `foreign_keys` só muda fora de transação; o estado anterior é restaurado no fim.
+    const fkWasOn = m.rebuildsTables ? (db.prepare('PRAGMA foreign_keys').get() as { foreign_keys: number }).foreign_keys === 1 : false;
+    if (m.rebuildsTables) db.exec('PRAGMA foreign_keys = OFF;');
     try {
-      db.exec(m.sql);
-      db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)').run(m.version, m.name, new Date().toISOString());
-      db.exec('COMMIT;');
-    } catch (e) {
-      db.exec('ROLLBACK;');
-      throw new MigrationError(`Falha na migração ${m.version} (${m.name}): ${(e as Error).message}`);
+      db.exec('BEGIN IMMEDIATE;');
+      try {
+        db.exec(m.sql);
+        if (m.rebuildsTables) {
+          const broken = db.prepare('PRAGMA foreign_key_check').all();
+          if (broken.length) throw new Error(`${broken.length} referência(s) quebrada(s) após recriar tabelas`);
+        }
+        db.prepare('INSERT INTO schema_migrations (version, name, applied_at) VALUES (?, ?, ?)').run(m.version, m.name, new Date().toISOString());
+        db.exec('COMMIT;');
+      } catch (e) {
+        db.exec('ROLLBACK;');
+        throw new MigrationError(`Falha na migração ${m.version} (${m.name}): ${(e as Error).message}`);
+      }
+    } finally {
+      if (fkWasOn) db.exec('PRAGMA foreign_keys = ON;');
     }
   }
   const knownMax = sorted.at(-1)?.version ?? 0;

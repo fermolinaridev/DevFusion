@@ -18,7 +18,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest]
+        # macOS: Apple Silicon (macos-latest) e Intel (macos-15-intel), as duas arquiteturas do instalador.
+        os: [windows-latest, ubuntu-latest, macos-latest, macos-15-intel]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     steps:
@@ -54,9 +55,27 @@ jobs:
         if: runner.os == 'Windows'
         run: npx playwright test --reporter=list,github
 
+      - name: E2E (macOS)
+        if: runner.os == 'macOS'
+        run: npx playwright test --reporter=list,github
+
       # Fase 8: empacota (sem instalador) e testa o app empacotado com as Fuses ativas.
       - name: Empacotar (pasta)
+        if: runner.os != 'macOS'
         run: npx electron-builder --dir --publish never
+
+      # macOS: só a arquitetura do runner; assinatura ad-hoc como no instalador (sem Developer ID).
+      - name: Empacotar (pasta, macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          if [ "$(uname -m)" = "arm64" ]; then arch=--arm64; out=mac-arm64; else arch=--x64; out=mac; fi
+          npx electron-builder --dir $arch --publish never
+          echo "DEVFUSION_PACKAGED_EXE=${GITHUB_WORKSPACE}/release/${out}/DevFusion.app/Contents/MacOS/DevFusion" >> "$GITHUB_ENV"
+
+      - name: Teste do app empacotado (macOS)
+        if: runner.os == 'macOS'
+        run: npm run test:package -- --reporter=list,github
 
       - name: Teste do app empacotado (Linux)
         if: runner.os == 'Linux'

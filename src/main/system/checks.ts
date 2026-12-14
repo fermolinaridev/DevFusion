@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { constants as fsConstants, promises as fsp } from 'node:fs';
 import { join } from 'node:path';
 import { connect as tlsConnect } from 'node:tls';
-import type { CheckGroup, CheckId, CheckResult, CheckState, SuggestedAction } from '@shared/doctor';
+import type { CheckGroup, CheckId, CheckResult, CheckState, ConfigurableTool, SuggestedAction } from '@shared/doctor';
 import { redact } from '@shared/redact';
 import type { Settings } from '@shared/settings';
 import type { PlatformDetector, ToolName } from './PlatformDetector';
@@ -69,7 +69,7 @@ async function toolCheck(ctx: CheckContext, tool: ToolName, configured: string |
   return { state: 'ok', version: firstLine.slice(0, 120) || null, path, detail: `${prefix}Encontrado via ${sourceNote}.`, resolvedPath: found.path };
 }
 
-function withAction(o: Outcome, missingAction: SuggestedAction, configurable?: 'git' | 'claude' | 'codex'): Outcome {
+function withAction(o: Outcome, missingAction: SuggestedAction, configurable?: ConfigurableTool): Outcome {
   if (o.action) return o;
   if (o.state === 'missing') return { ...o, action: missingAction };
   if (o.state === 'error' && configurable) return { ...o, action: { kind: 'configure-path', tool: configurable } };
@@ -184,6 +184,16 @@ export const CHECKS: readonly CheckDef[] = [
     },
   },
   {
+    // Opcional: quem não usa o Antigravity não deve ver o diagnóstico como problema.
+    id: 'antigravity', label: 'Google Antigravity', group: 'agents', requirement: 'optional',
+    async run(ctx) {
+      const o = await toolCheck(ctx, 'agy', ctx.cliPaths.antigravity, ['--version']);
+      if (o.state === 'missing') return { ...o, state: 'optional', detail: `${o.detail} Procurado também em ${ctx.detector.platform === 'win32' ? '%LOCALAPPDATA%\\agy\\bin' : '~/.local/bin'}. Opcional: instale a CLI oficial (agy) para usar o Google Antigravity como terceiro agente.`, action: { kind: 'install', dependency: 'antigravity' } };
+      const { resolvedPath: _p, ...rest } = o;
+      return withAction(rest, { kind: 'install', dependency: 'antigravity' }, 'antigravity');
+    },
+  },
+  {
     id: 'claude-auth', label: 'Conta Claude', group: 'accounts', requirement: 'agent', dependsOn: 'claude',
     async run(ctx, deps) {
       const tool = deps.claude;
@@ -205,6 +215,19 @@ export const CHECKS: readonly CheckDef[] = [
       const r = await ctx.run(found.path, ['login', 'status'], { env: ctx.detector.childEnv(), timeoutMs: AUTH_TIMEOUT_MS });
       if (r.timedOut || r.permissionDenied || r.notFound) return { ...describeFailure(r, 'codex login status') };
       return interpretCodexAuth(r);
+    },
+  },
+  {
+    id: 'antigravity-auth', label: 'Conta Google (Antigravity)', group: 'accounts', requirement: 'optional', dependsOn: 'antigravity',
+    async run(ctx, deps) {
+      const tool = deps.antigravity;
+      if (!tool || tool.state !== 'ok') return { state: tool?.state === 'optional' ? 'optional' : 'unknown', detail: 'Google Antigravity indisponível; status da conta não verificado.' };
+      const { found } = ctx.detector.locate('agy', ctx.cliPaths.antigravity);
+      if (!found) return { state: 'unknown', detail: 'Google Antigravity indisponível.' };
+      // `agy login --status` (documentado): código 0 = conectado, 1 = não conectado. Não abre navegador.
+      const r = await ctx.run(found.path, ['login', '--status'], { env: ctx.detector.childEnv(), timeoutMs: AUTH_TIMEOUT_MS });
+      if (r.timedOut || r.permissionDenied || r.notFound) return { ...describeFailure(r, 'agy login --status') };
+      return interpretAntigravityAuth(r);
     },
   },
   netCheck('net-anthropic', 'Conexão com a Anthropic', 'anthropic'),
@@ -273,6 +296,16 @@ export function interpretCodexAuth(r: RunResult): Outcome {
   if (r.exitCode === 0 && /logged in using (an )?api key/i.test(text)) return { state: 'ok', version: 'API key', detail: 'Autenticado por API key: uso cobrado pela API, não pelo plano ChatGPT. O DevFusion não usa API keys.', action: none };
   if (/not logged in/i.test(text)) return { state: 'unauthenticated', detail: 'Não autenticado. Faça login pelo fluxo oficial da CLI.', action: { kind: 'login', agent: 'codex' } };
   return { state: 'unknown', detail: `Resposta não reconhecida de "codex login status" (código ${r.exitCode ?? '—'}). Status desconhecido não é tratado como login.`, action: { kind: 'retry' } };
+}
+
+/**
+ * `agy login --status`: só o código de saída documentado decide (0 conectado, 1 não conectado).
+ * O texto não é interpretado e o método de login (conta Google, API key, ADC) não é exposto por ele.
+ */
+export function interpretAntigravityAuth(r: RunResult): Outcome {
+  if (r.exitCode === 0) return { state: 'ok', version: 'conta Google', detail: 'Conectado pela CLI oficial (agy login). Se você configurou GEMINI_API_KEY ou ADC na CLI, o uso pode ser cobrado fora do plano; o DevFusion não repassa essas variáveis.', action: none };
+  if (r.exitCode === 1) return { state: 'unauthenticated', detail: 'Não conectado. Faça login pelo fluxo oficial (agy login), que abre o navegador para a conta Google.', action: { kind: 'login', agent: 'antigravity' } };
+  return { state: 'unknown', detail: `Resposta não reconhecida de "agy login --status" (código ${r.exitCode ?? '—'}). Status desconhecido não é tratado como login.`, action: { kind: 'retry' } };
 }
 
 /** Conexão TLS simples (handshake), sem enviar requisições a endpoints. */

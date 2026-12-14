@@ -9,12 +9,17 @@ import type { AgentId } from '@shared/agentIds';
  * - `--no-exit-prompt`: sem isso, ao fechar o agente o ai-memory mostra um menu e o processo
  *   não termina — o DevFusion depende do fim do processo para encerrar a sessão.
  */
-const HARNESS: Record<AgentId, string> = { claude: 'claude', codex: 'codex' };
+const HARNESS: Partial<Record<AgentId, string>> = { claude: 'claude', codex: 'codex' };
+
+/** O ai-memory só conhece os harnesses do Claude Code e do Codex: os outros agentes iniciam direto. */
+export function aiMemorySupports(agent: AgentId): boolean { return HARNESS[agent] !== undefined; }
 
 export function aiMemoryRunCommand(aiMemoryPath: string, agent: AgentId, agentExe: string, nativeArgs: readonly string[]): { file: string; args: string[]; display: string[] } {
+  const harness = HARNESS[agent];
+  if (!harness) throw new Error(`O ai-memory não tem harness para ${agent}.`);
   return {
     file: aiMemoryPath,
-    args: ['run', '--no-exit-prompt', '--executable', agentExe, HARNESS[agent], ...nativeArgs],
-    display: ['ai-memory', 'run', HARNESS[agent]],
+    args: ['run', '--no-exit-prompt', '--executable', agentExe, harness, ...nativeArgs],
+    display: ['ai-memory', 'run', harness],
   };
 }

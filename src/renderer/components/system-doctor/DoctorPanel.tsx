@@ -1,3 +1,4 @@
+import type { AgentId } from '@shared/agents';
 import { useState } from 'react';
 import type { CheckGroup, InstallableDependency } from '@shared/doctor';
 import { ON_DEMAND_CHECKS } from '@shared/doctor';
@@ -19,7 +20,7 @@ export function DoctorPanel({ compact = false }: { compact?: boolean }) {
   const report = useDoctorStore((s) => s.report);
   const run = useDoctorStore((s) => s.run);
   const [installDep, setInstallDep] = useState<InstallableDependency | null>(null);
-  const [loginAgent, setLoginAgent] = useState<'claude' | 'codex' | null>(null);
+  const [loginAgent, setLoginAgent] = useState<AgentId | null>(null);
   const running = report?.running ?? true;
   const hasResults = (report?.results.length ?? 0) > 0;
 

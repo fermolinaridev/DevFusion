@@ -35,7 +35,17 @@ export interface ProviderUsage {
 export interface UsageReport {
   claude: ProviderUsage;
   codex: ProviderUsage;
+  /** Sem leitura automática (formato de `agy usage --json` não documentado): sempre "unavailable". */
+  antigravity: ProviderUsage;
 }
+
+/** Uso do Antigravity: o painel oficial é o `/usage` dentro da CLI; o DevFusion não inventa números. */
+export const ANTIGRAVITY_USAGE: ProviderUsage = {
+  provider: 'antigravity', status: 'unavailable', windows: [], plan: null, updatedAt: null,
+  source: 'Google Antigravity CLI (/usage)',
+  note: 'Sem leitura automática: a CLI tem `agy usage --json`, mas o Google não documenta os campos, e o DevFusion não interpreta números sem formato oficial. Veja a cota com /usage no terminal do Antigravity. O limite semanal não vale para este agente.',
+  extras: {},
+};
 
 export function windowLabel(minutes: number | null): string {
   if (minutes === null) return 'janela';

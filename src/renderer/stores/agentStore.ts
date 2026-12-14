@@ -4,7 +4,7 @@ import type { PermissionPreset } from '@shared/orchestration';
 import { unwrap } from '../lib/ipc';
 
 /** Tamanho atual de cada terminal (preenchido pelo TerminalView após o ajuste). */
-export const terminalSizes: Record<AgentId, { cols: number; rows: number }> = { claude: { cols: 100, rows: 30 }, codex: { cols: 100, rows: 30 } };
+export const terminalSizes: Record<AgentId, { cols: number; rows: number }> = { claude: { cols: 100, rows: 30 }, codex: { cols: 100, rows: 30 }, antigravity: { cols: 100, rows: 30 } };
 
 interface AgentState {
   sessions: Partial<Record<AgentId, AgentSessionInfo>>;
@@ -36,8 +36,8 @@ export const useAgentStore = create<AgentState>((set, get) => ({
   workspaceError: null,
   stoppingAll: false,
   hasSelection: {},
-  permission: { claude: 'cli-default', codex: 'cli-default' },
-  location: { claude: null, codex: null },
+  permission: { claude: 'cli-default', codex: 'cli-default', antigravity: 'cli-default' },
+  location: { claude: null, codex: null, antigravity: null },
   setLocation(agent, worktreeId) { set((s) => ({ location: { ...s.location, [agent]: worktreeId } })); },
   setHasSelection(agent, v) { if (get().hasSelection[agent] !== v) set((s) => ({ hasSelection: { ...s.hasSelection, [agent]: v } })); },
   setPermission(agent, p) { set((s) => ({ permission: { ...s.permission, [agent]: p } })); },

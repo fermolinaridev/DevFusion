@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { AGENT_NAMES, type AgentId } from '@shared/agents';
+import { AGENT_IDS, AGENT_NAMES, type AgentId } from '@shared/agents';
 import { applyChatMode, type ChatMessage, type ChatMode, type ChatTarget } from '@shared/orchestration';
 import { useAppStore } from '../../stores/appStore';
 import { useAgentStore } from '../../stores/agentStore';
 import { useChatStore } from '../../stores/chatStore';
 import { focusTerminal } from '../agents/TerminalView';
 
-const PARTY: Record<string, string> = { user: 'Você', system: 'DevFusion', claude: 'Claude Code', codex: 'Codex', both: 'Claude Code e Codex' };
+const PARTY: Record<string, string> = { user: 'Você', system: 'DevFusion', ...AGENT_NAMES, both: 'Claude Code e Codex', all: 'todos os agentes abertos' };
 const KIND_LABEL: Partial<Record<ChatMessage['kind'], string>> = { forward: 'encaminhado', task: 'tarefa', review_request: 'pedido de revisão', correction_request: 'correções' };
 
 function MessageItem({ m }: { m: ChatMessage }) {
@@ -40,7 +40,7 @@ export function ChatPanel() {
   const [to, setTo] = useState<ChatTarget>('claude');
   const [mode, setMode] = useState<ChatMode>('manual');
   const setView = useAppStore((s) => s.setView);
-  const effectiveTo: ChatTarget = mode === 'manual' ? to : 'both';
+  const effectiveTo: ChatTarget = mode === 'manual' ? to : 'all';
   const [feedback, setFeedback] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const listRef = useRef<HTMLUListElement>(null);
@@ -55,9 +55,10 @@ export function ChatPanel() {
     if (!r.ok) { setFeedback({ kind: 'error', text: r.reason }); return; }
     // Só limpa se o usuário não digitou outra coisa enquanto enviava.
     setText((current) => (current === sent ? '' : current));
-    const targets: AgentId[] = effectiveTo === 'both' ? ['claude', 'codex'] : [effectiveTo];
-    setFeedback({ kind: 'ok', text: `Colado no terminal de ${targets.map((t) => AGENT_NAMES[t]).join(' e ')}. Revise e pressione Enter no terminal para enviar.` });
-    focusTerminal(targets[0]!);
+    const targets: AgentId[] = effectiveTo === 'both' ? ['claude', 'codex'] : effectiveTo === 'all' ? AGENT_IDS.filter((a) => sessions[a]?.status === 'running') : [effectiveTo];
+    const names = targets.map((t) => AGENT_NAMES[t]);
+    setFeedback({ kind: 'ok', text: `Colado no terminal de ${names.length > 1 ? `${names.slice(0, -1).join(', ')} e ${names.at(-1)}` : names[0] ?? ''}. Revise e pressione Enter no terminal para enviar.` });
+    if (targets[0]) focusTerminal(targets[0]);
   };
 
   return (
@@ -70,7 +71,7 @@ export function ChatPanel() {
         {messages.length === 0 && <li className="p-3 text-muted" data-testid="chat-empty">Nenhuma mensagem.</li>}
         {messages.map((m) => <MessageItem key={m.id} m={m} />)}
       </ul>
-      {mode !== 'manual' && text.trim() && <p className="border-t border-border px-3 py-1 text-xs whitespace-pre-wrap text-muted" data-testid="chat-mode-preview">Será colado nos dois terminais: {applyChatMode(mode, text).slice(0, 220)}{applyChatMode(mode, text).length > 220 ? '…' : ''}</p>}
+      {mode !== 'manual' && text.trim() && <p className="border-t border-border px-3 py-1 text-xs whitespace-pre-wrap text-muted" data-testid="chat-mode-preview">Será colado em todos os terminais abertos: {applyChatMode(mode, text).slice(0, 220)}{applyChatMode(mode, text).length > 220 ? '…' : ''}</p>}
       {feedback && <p role={feedback.kind === 'error' ? 'alert' : 'status'} className={`border-t border-border px-3 py-1 text-xs ${feedback.kind === 'error' ? 'text-warn' : 'text-muted'}`} data-testid="chat-feedback">{feedback.text}</p>}
       <form className="flex shrink-0 gap-2 border-t border-border p-2" onSubmit={(e) => { e.preventDefault(); void submit(); }}>
         <label className="sr-only" htmlFor="chat-input">Mensagem</label>
@@ -89,19 +90,18 @@ export function ChatPanel() {
             setMode(v as ChatMode);
           }}>
           <option value="manual">Manual</option>
-          <option value="debate">Debate (ambos)</option>
-          <option value="debug">Debug (ambos)</option>
+          <option value="debate">Debate (todos abertos)</option>
+          <option value="debug">Debug (todos abertos)</option>
           <option value="review">Revisão → Tarefas</option>
           <option value="pipeline">Pipeline → Tarefas</option>
           <option value="parallel">Paralelo → Git</option>
-          <option value="autonomous" disabled title="Exige automação, que está bloqueada (Claude) ou desativada (Codex)">Autônomo (indisponível)</option>
+          <option value="autonomous" disabled title="Exige automação, que está bloqueada (Claude) ou desativada (Codex e Antigravity)">Autônomo (indisponível)</option>
         </select>
         <label className="sr-only" htmlFor="chat-target">Destino</label>
         <select id="chat-target" value={effectiveTo} onChange={(e) => setTo(e.target.value as ChatTarget)} disabled={!workspace || mode !== 'manual'}
-          className="w-32 shrink-0 rounded border border-border bg-bg px-2 disabled:opacity-60" data-testid="chat-target">
-          <option value="claude">Claude Code</option>
-          <option value="codex">Codex</option>
-          <option value="both">Ambos</option>
+          className="w-40 shrink-0 rounded border border-border bg-bg px-2 disabled:opacity-60" data-testid="chat-target">
+          {AGENT_IDS.map((a) => <option key={a} value={a}>{AGENT_NAMES[a]}</option>)}
+          <option value="all">Todos os abertos</option>
         </select>
         <button type="submit" disabled={!workspace || !text.trim() || busy} className="rounded bg-accent px-3 text-accent-contrast disabled:opacity-50" data-testid="chat-send"
           title="Cola a mensagem no terminal do destino; nada é enviado sem o seu Enter no terminal">Colar no terminal</button>

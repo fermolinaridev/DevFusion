@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, watch, writeFileSync, type FSWatcher } from 'node:fs';
 import { join } from 'node:path';
-import type { AgentId } from '@shared/agentIds';
+import type { OrchAgentId } from '@shared/agentIds';
 import { killTree } from '../system/ProcessRunner';
 import { ORCH_TIERS, type Effort, type OrchTier, type OrchestratorSettings, type WorkerInfo, type WorkersSnapshot } from '@shared/orchestrator';
 
@@ -29,7 +29,7 @@ export interface WorkerMonitorDeps {
  * - Codex: arquivos `codex-<ts>-<pid>.*` gravados pelo script do worker (`codex exec --json`).
  */
 export class WorkerMonitor {
-  private lead: AgentId | null = null;
+  private lead: OrchAgentId | null = null;
   private settings: OrchestratorSettings | null = null;
   private watcher: FSWatcher | null = null;
   private timer: NodeJS.Timeout | null = null;
@@ -47,7 +47,7 @@ export class WorkerMonitor {
   }
 
   /** Nova sessão do orquestrador: limpa eventos antigos (contêm prompts) e começa a observar. */
-  begin(lead: AgentId, settings: OrchestratorSettings): void {
+  begin(lead: OrchAgentId, settings: OrchestratorSettings): void {
     this.stopWatching();
     rmSync(this.deps.eventsDir, { recursive: true, force: true });
     mkdirSync(this.deps.eventsDir, { recursive: true });

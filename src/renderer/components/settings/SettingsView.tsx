@@ -16,6 +16,7 @@ const THEMES: Array<{ value: Settings['theme']; label: string }> = [
 const TOOLS: Array<{ key: keyof Settings['cliPaths']; label: string }> = [
   { key: 'claude', label: 'Claude Code' },
   { key: 'codex', label: 'Codex' },
+  { key: 'antigravity', label: 'Google Antigravity (agy)' },
   { key: 'git', label: 'Git' },
 ];
 

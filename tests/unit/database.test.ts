@@ -29,9 +29,9 @@ describe('migrações', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  it('cadastra os dois agentes (migração 2)', () => {
+  it('cadastra os três agentes (migrações 2 e 6)', () => {
     const db = openDatabase(':memory:'); migrate(db);
-    expect(db.prepare('SELECT id, provider FROM agents ORDER BY id').all()).toEqual([{ id: 'claude', provider: 'claude' }, { id: 'codex', provider: 'codex' }]);
+    expect(db.prepare('SELECT id, provider FROM agents ORDER BY id').all()).toEqual([{ id: 'antigravity', provider: 'antigravity' }, { id: 'claude', provider: 'claude' }, { id: 'codex', provider: 'codex' }]);
   });
 
   it('aplica foreign keys (sessão sem workspace falha)', () => {

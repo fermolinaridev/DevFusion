@@ -2,6 +2,13 @@ export interface Migration {
   version: number;
   name: string;
   sql: string;
+  /**
+   * Recria tabelas referenciadas por chaves estrangeiras (mudar um CHECK exige recriar no SQLite).
+   * O executor desliga `foreign_keys` fora da transação, confere `foreign_key_check` antes do COMMIT
+   * e religa depois — procedimento documentado pelo SQLite (ALTER TABLE, "other kinds of changes").
+   * Sem isso, apagar a tabela antiga dispararia ON DELETE (ex.: SET NULL em tasks.worktree_id).
+   */
+  rebuildsTables?: boolean;
 }
 
 /**
@@ -168,6 +175,45 @@ export const MIGRATIONS: readonly Migration[] = [
     sql: `
       ALTER TABLE workspaces ADD COLUMN last_opened_at TEXT;
       CREATE INDEX idx_workspaces_last_opened ON workspaces(last_opened_at);
+    `,
+  },
+  {
+    // Google Antigravity como terceiro agente: amplia os CHECKs sem perder nenhum registro.
+    version: 6,
+    name: 'antigravity_agent',
+    rebuildsTables: true,
+    sql: `
+      CREATE TABLE agents_new (
+        id          TEXT PRIMARY KEY,
+        provider    TEXT NOT NULL CHECK (provider IN ('claude', 'codex', 'antigravity')),
+        config_json TEXT NOT NULL DEFAULT '{}' CHECK (json_valid(config_json))
+      );
+      INSERT INTO agents_new (id, provider, config_json) SELECT id, provider, config_json FROM agents;
+      DROP TABLE agents;
+      ALTER TABLE agents_new RENAME TO agents;
+      INSERT OR IGNORE INTO agents (id, provider, config_json) VALUES ('antigravity', 'antigravity', '{}');
+
+      CREATE TABLE worktrees_new (
+        id            TEXT PRIMARY KEY,
+        workspace_id  TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+        name          TEXT NOT NULL,
+        path          TEXT NOT NULL UNIQUE,
+        branch        TEXT NOT NULL,
+        base_ref      TEXT NOT NULL,
+        base_sha      TEXT NOT NULL,
+        agent         TEXT CHECK (agent IN ('claude', 'codex', 'antigravity')),
+        task_id       TEXT REFERENCES tasks(id) ON DELETE SET NULL,
+        status        TEXT NOT NULL CHECK (status IN ('active', 'merged', 'reverted', 'removed')),
+        merged_sha    TEXT,
+        pre_merge_sha TEXT,
+        created_at    TEXT NOT NULL,
+        updated_at    TEXT NOT NULL
+      );
+      INSERT INTO worktrees_new (id, workspace_id, name, path, branch, base_ref, base_sha, agent, task_id, status, merged_sha, pre_merge_sha, created_at, updated_at)
+        SELECT id, workspace_id, name, path, branch, base_ref, base_sha, agent, task_id, status, merged_sha, pre_merge_sha, created_at, updated_at FROM worktrees;
+      DROP TABLE worktrees;
+      ALTER TABLE worktrees_new RENAME TO worktrees;
+      CREATE INDEX idx_worktrees_workspace ON worktrees(workspace_id, status);
     `,
   },
 ];

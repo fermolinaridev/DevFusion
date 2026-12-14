@@ -1,6 +1,6 @@
 # DevFusion — Multi-Agent Development Workspace
 
-Aplicativo desktop local para utilizar Claude Code e Codex em uma única interface, com terminais integrados, colaboração coordenada, projetos locais e histórico. Prioridade: aproveitar Claude Pro e ChatGPT Plus pelas CLIs oficiais, sem API keys obrigatórias, sem backend remoto próprio e sem custo adicional previsto para o aplicativo. Os provedores continuam exigindo internet e aplicando seus limites e termos.
+Aplicativo desktop local para utilizar Claude Code, Codex e Google Antigravity em uma única interface, com terminais integrados, colaboração coordenada, projetos locais e histórico. Prioridade: aproveitar Claude Pro, ChatGPT Plus e Google AI Pro pelas CLIs oficiais, sem API keys obrigatórias, sem backend remoto próprio e sem custo adicional previsto para o aplicativo. Os provedores continuam exigindo internet e aplicando seus limites e termos.
 
 ## Documentação
 - [Escopo e requisitos](docs/01-ESCOPO.md)
@@ -24,6 +24,7 @@ Aplicativo desktop local para utilizar Claude Code e Codex em uma única interfa
 - [Integração opcional com o ai-memory](docs/19-AI-MEMORY.md)
 - [Fase 9 — Dev Orchestrator](docs/20-FASE9-ORQUESTRADOR.md)
 - [Fase 10 — acesso pela rede de casa](docs/21-FASE10-ACESSO-REMOTO.md)
+- [Google Antigravity como terceiro agente](docs/22-ANTIGRAVITY.md)
 - **[Manual do usuário](docs/MANUAL.md)** (instalar, primeiro uso, dados, desinstalar)
 - [Changelog](CHANGELOG.md)
 - [Prompt de implementação](PROMPT.md)
@@ -33,7 +34,7 @@ Estado atual: **beta 0.3.0-beta.1** (Fases 0–8), validada no macOS com Claude 
 
 O que já funciona:
 - **System Doctor** em toda abertura, onboarding e instalação assistida com confirmação.
-- **Claude Code e Codex lado a lado** em terminais integrados, com login oficial dentro do app, permissões oficiais (padrão ou somente leitura) e Parar tudo.
+- **Claude Code, Codex e Google Antigravity lado a lado** (escolha de 1 a 3 colunas) em terminais integrados, com login oficial dentro do app, permissões oficiais (padrão ou somente leitura) e Parar tudo.
 - **Chat compartilhado com encaminhamento manual**: o texto é colado no terminal e você confirma com Enter; modos Debate e Debug.
 - **Desenvolvedor/revisor** com diff do Git, aprovação humana e limite de rodadas.
 - **Git Worktrees**: um branch por agente/tarefa, conflitos previstos, integração e desfazer com confirmação.

@@ -7,13 +7,13 @@ export function forwardHeader(fromName: string): string {
 }
 
 /**
- * Modos de conversa suportados sem automação: modelos de texto colados nos dois terminais.
+ * Modos de conversa suportados sem automação: modelos de texto colados nos terminais abertos.
  * O envio continua sendo o Enter do usuário em cada terminal.
  */
 export const CHAT_MODES = ['manual', 'debate', 'debug'] as const;
 export type ChatMode = (typeof CHAT_MODES)[number];
 export function applyChatMode(mode: ChatMode, text: string): string {
-  if (mode === 'debate') return `Modo debate (DevFusion): o outro agente recebeu a mesma pergunta. Proponha sua abordagem, com prós, contras e riscos. Não altere arquivos ainda.\n\n${text}`;
+  if (mode === 'debate') return `Modo debate (DevFusion): os outros agentes abertos receberam a mesma pergunta. Proponha sua abordagem, com prós, contras e riscos. Não altere arquivos ainda.\n\n${text}`;
   if (mode === 'debug') return `Modo debug (DevFusion): investigue o problema abaixo. Liste hipóteses, evidências que confirmariam cada uma e os próximos passos. Não altere arquivos ainda.\n\n${text}`;
   return text;
 }
@@ -22,7 +22,11 @@ export function applyChatMode(mode: ChatMode, text: string): string {
 export const MAX_MESSAGE_CHARS = 60_000;
 
 export type ChatParty = 'user' | AgentId | 'system';
-export type ChatTarget = AgentId | 'both';
+/**
+ * `all`: todos os agentes com sessão aberta. `both` (legado, mantido no histórico e no IPC): Claude Code e Codex.
+ */
+export type ChatTarget = AgentId | 'both' | 'all';
+export const CHAT_TARGETS = [...AGENT_IDS, 'both', 'all'] as const;
 export type MessageKind = 'message' | 'forward' | 'task' | 'review_request' | 'correction_request' | 'event';
 
 export interface ChatMessage {
@@ -31,7 +35,7 @@ export interface ChatMessage {
   taskId: string | null;
   kind: MessageKind;
   sender: ChatParty;
-  recipient: ChatParty | 'both';
+  recipient: ChatParty | 'both' | 'all';
   content: string;
   createdAt: string;
 }
@@ -86,7 +90,7 @@ export type PermissionPreset = (typeof PERMISSION_PRESETS)[number];
 const agent = z.enum(AGENT_IDS);
 const content = z.string().trim().min(1, 'Mensagem vazia').max(MAX_MESSAGE_CHARS, `Mensagem acima de ${MAX_MESSAGE_CHARS} caracteres`);
 
-export const ChatSendArgsSchema = z.object({ to: z.enum([...AGENT_IDS, 'both']), content }).strict();
+export const ChatSendArgsSchema = z.object({ to: z.enum(CHAT_TARGETS), content }).strict();
 export const ForwardArgsSchema = z
   .object({ from: agent, to: agent, content })
   .strict()

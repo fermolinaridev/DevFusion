@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { z } from 'zod';
-import { AGENT_IDS, type AgentId } from '@shared/agentIds';
+import { QUOTA_PROVIDERS, type AgentId, type QuotaProviderId } from '@shared/agentIds';
 import { EMPTY_PROVIDER_BUDGET, type BudgetState, type BudgetStop, type WeeklyBudgetSettings } from '@shared/budget';
 import type { ProviderUsage, UsageReport } from '@shared/usage';
 
@@ -34,7 +34,7 @@ export interface WeeklyBudgetDeps {
   settings: () => WeeklyBudgetSettings;
   emit: (s: BudgetState) => void;
   /** O limite de um provedor acabou (ou vai acabar): encerrar o que estiver rodando nele. */
-  onStop: (agent: AgentId, reason: BudgetStop, state: BudgetState) => void;
+  onStop: (agent: QuotaProviderId, reason: BudgetStop, state: BudgetState) => void;
   now?: () => number;
 }
 
@@ -60,7 +60,7 @@ export class WeeklyBudget {
   /** Zera a contagem: o uso atual vira o novo ponto de partida. */
   restart(report?: UsageReport): BudgetState {
     this.data = this.fresh();
-    if (report && this.d.settings().enabled) for (const a of AGENT_IDS) this.read(a, report[a]);
+    if (report && this.d.settings().enabled) for (const a of QUOTA_PROVIDERS) this.read(a, report[a]);
     return this.commit();
   }
 
@@ -68,7 +68,7 @@ export class WeeklyBudget {
   settingsChanged(before: WeeklyBudgetSettings, report: UsageReport): void {
     const s = this.d.settings();
     if (s.enabled && !before.enabled) { this.restart(report); return; }
-    if (s.enabled && s.percent !== before.percent) for (const a of AGENT_IDS) { this.data[a].stop = null; this.evaluate(a); }
+    if (s.enabled && s.percent !== before.percent) for (const a of QUOTA_PROVIDERS) { this.data[a].stop = null; this.evaluate(a); }
     this.commit();
   }
 
@@ -76,18 +76,21 @@ export class WeeklyBudget {
   observe(report: UsageReport): void {
     if (!this.d.settings().enabled) return;
     let changed = false;
-    for (const a of AGENT_IDS) changed = this.read(a, report[a]) || changed;
+    for (const a of QUOTA_PROVIDERS) changed = this.read(a, report[a]) || changed;
     if (changed) this.commit();
   }
 
   /** Mensagem quando o agente não pode iniciar; null quando pode. */
   blocked(agent: AgentId): string | null {
     const s = this.d.settings();
-    if (!s.enabled || !this.data[agent].stop) return null;
-    return `Limite semanal de ${s.percent}% atingido (usou ${round(this.data[agent].spent)}%). Aumente o limite ou clique em Recomeçar para continuar.`;
+    // Sem leitura oficial de uso (Antigravity), o limite não se aplica: nunca bloqueia.
+    if (!(QUOTA_PROVIDERS as readonly AgentId[]).includes(agent)) return null;
+    const a = agent as QuotaProviderId;
+    if (!s.enabled || !this.data[a].stop) return null;
+    return `Limite semanal de ${s.percent}% atingido (usou ${round(this.data[a].spent)}%). Aumente o limite ou clique em Recomeçar para continuar.`;
   }
 
-  private read(agent: AgentId, u: ProviderUsage): boolean {
+  private read(agent: QuotaProviderId, u: ProviderUsage): boolean {
     const w = u.windows.find((x) => x.windowMinutes === WEEK_MINUTES);
     if (u.status !== 'ok' || !w || !u.updatedAt) return false;
     const m = this.data[agent];
@@ -111,7 +114,7 @@ export class WeeklyBudget {
     return true;
   }
 
-  private evaluate(agent: AgentId): void {
+  private evaluate(agent: QuotaProviderId): void {
     const m = this.data[agent];
     if (m.stop) return;
     const limit = this.d.settings().percent;
@@ -122,7 +125,7 @@ export class WeeklyBudget {
     else if (spent > 0 && margin > 0 && round(spent + margin) > limit) m.stop = 'margin';
     if (m.stop) this.pendingStops.push({ agent, reason: m.stop });
   }
-  private pendingStops: Array<{ agent: AgentId; reason: BudgetStop }> = [];
+  private pendingStops: Array<{ agent: QuotaProviderId; reason: BudgetStop }> = [];
 
   /** Grava, avisa a interface e só então encerra o que passou do limite. */
   private commit(): BudgetState {

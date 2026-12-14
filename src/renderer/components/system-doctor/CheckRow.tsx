@@ -1,3 +1,4 @@
+import type { AgentId } from '@shared/agents';
 import type { CheckResult } from '@shared/doctor';
 import { useAppStore } from '../../stores/appStore';
 import { useDoctorStore } from '../../stores/doctorStore';
@@ -9,7 +10,7 @@ export function CheckRow({ result, compact, onInstall, onLogin, running }: {
   compact?: boolean;
   running: boolean;
   onInstall: (dep: Extract<CheckResult['action'], { kind: 'install' }>['dependency']) => void;
-  onLogin: (agent: 'claude' | 'codex') => void;
+  onLogin: (agent: AgentId) => void;
 }) {
   const run = useDoctorStore((s) => s.run);
   const openDocs = useDoctorStore((s) => s.openDocs);

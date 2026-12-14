@@ -3,9 +3,9 @@ import type { AgentId } from '@shared/agents';
 import { AGENT_NAMES } from '@shared/agents';
 import { EFFORT_LABEL, TIER_LABEL, modelLabel, type WorkerInfo, type WorkerStatus } from '@shared/orchestrator';
 import { useWorkersStore } from '../../stores/workersStore';
+import { AGENT_COLOR } from '../../lib/agentStyle';
 import { Button } from '../ui/Modal';
 
-const COLOR: Record<AgentId, string> = { claude: 'text-claude', codex: 'text-codex' };
 const STATUS_LABEL: Record<WorkerStatus, string> = { running: 'trabalhando', completed: 'concluído', failed: 'falhou', stopped: 'interrompido' };
 const STATUS_CLASS: Record<WorkerStatus, string> = { running: 'text-accent', completed: 'text-fg', failed: 'text-warn', stopped: 'text-muted' };
 
@@ -29,7 +29,7 @@ export function WorkersColumn({ provider }: { provider: AgentId }) {
   return (
     <section aria-label={`Agentes ${AGENT_NAMES[provider]}`} data-testid={`workers-${provider}`} className="flex h-full flex-col bg-bg">
       <div className="flex min-h-9 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-1">
-        <span className={`font-medium ${COLOR[provider]}`}>Agentes {AGENT_NAMES[provider]}</span>
+        <span className={`font-medium ${AGENT_COLOR[provider]}`}>Agentes {AGENT_NAMES[provider]}</span>
         <span className="ml-auto rounded bg-surface-2 px-1.5 py-0.5 text-xs text-muted" data-testid={`workers-count-${provider}`}>{running} trabalhando · {workers.length} no total</span>
       </div>
       <ul className="min-h-0 flex-1 space-y-2 overflow-auto p-2">

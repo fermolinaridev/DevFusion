@@ -1,3 +1,4 @@
+import { AGENT_NAMES } from '@shared/agents';
 import { DoctorPanel } from '../components/system-doctor/DoctorPanel';
 import { Button } from '../components/ui/Modal';
 import { useAppStore } from '../stores/appStore';
@@ -15,7 +16,6 @@ export function Onboarding() {
   const running = report?.running ?? true;
   const mode = report?.summary.mode ?? 'degraded';
   const ready = report?.summary.readyAgents ?? [];
-  const names = { claude: 'Claude Code', codex: 'Codex' } as const;
 
   return (
     <main className="flex h-full flex-col bg-bg" data-testid="onboarding">
@@ -31,8 +31,8 @@ export function Onboarding() {
       <footer className="flex items-center gap-3 border-t border-border bg-surface px-6 py-3">
         <span className="text-muted" data-testid="onboarding-summary">
           {running ? 'Aguardando o diagnóstico…'
-            : ready.length === 2 ? 'Os dois agentes estão prontos.'
-            : ready.length === 1 ? `Pronto: ${names[ready[0]!]}. Você pode continuar com um agente e configurar o outro depois.`
+            : ready.length >= 2 ? `Prontos: ${ready.map((a) => AGENT_NAMES[a]).join(', ')}.`
+            : ready.length === 1 ? `Pronto: ${AGENT_NAMES[ready[0]!]}. Você pode continuar com um agente e configurar os outros depois.`
             : 'Nenhum agente pronto. Você pode continuar para configurar depois; os agentes ficarão indisponíveis.'}
         </span>
         <Button variant="primary" className="ml-auto" disabled={running} onClick={() => void completeOnboarding()} data-testid="onboarding-continue">

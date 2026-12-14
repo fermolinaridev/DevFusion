@@ -173,7 +173,7 @@ export function remoteAllowed(profile: RemoteProfile, channel: IpcChannel, arg: 
 // O que o celular recebe (só o necessário, textos passados por `redact`).
 
 export interface PhoneAgent {
-  agent: 'claude' | 'codex';
+  agent: import('./agentIds').AgentId;
   status: string;
   kind: string;
   role: 'direct' | 'orchestrator';
@@ -197,8 +197,8 @@ export interface PhoneTask {
   id: string;
   title: string;
   status: string;
-  developer: 'claude' | 'codex';
-  reviewer: 'claude' | 'codex';
+  developer: import('./agentIds').AgentId;
+  reviewer: import('./agentIds').AgentId;
   rounds: number;
   maxRounds: number;
   updatedAt: string;

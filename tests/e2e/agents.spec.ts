@@ -84,7 +84,7 @@ test('login pelo comando oficial dentro do terminal integrado e revalidação au
     const r = await window.devfusion.doctor.getReport();
     return r.ok ? r.data.results.find((x) => x.id === 'codex-auth')?.state : null;
   })).toBe('ok');
-  await expect(page.getByTestId('agents-summary')).toHaveText('Agentes: 1 de 2 prontos');
+  await expect(page.getByTestId('agents-summary')).toHaveText('Agentes: 1 de 3 prontos');
   await app.close();
 });
 

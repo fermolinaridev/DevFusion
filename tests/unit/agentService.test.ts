@@ -18,7 +18,7 @@ function make(workspace: string | null = ws) {
     detector: new PlatformDetector({ env: { DEVFUSION_TOOL_PATH: tools.dir, HOME: process.env['HOME'], ANTHROPIC_API_KEY: 'sk-ant-nao-pode-vazar', OPENAI_API_KEY: 'sk-nao' } }),
     ptyFactory: nodePty,
     terminalOptions: { interruptGraceMs: 300, termGraceMs: 300 },
-    configuredPaths: () => ({ claude: null, codex: null }),
+    configuredPaths: () => ({ claude: null, codex: null, antigravity: null }),
     doctorResult: () => null,
     workspacePath: () => workspace,
     revalidate,

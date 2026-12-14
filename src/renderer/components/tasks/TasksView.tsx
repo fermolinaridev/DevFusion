@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { AGENT_NAMES, type AgentId } from '@shared/agents';
+import { AGENT_IDS, AGENT_NAMES, type AgentId } from '@shared/agents';
 import type { Task, TaskDecision, TaskOutbound, TaskStatus } from '@shared/orchestration';
 import { useAgentStore } from '../../stores/agentStore';
 import { useChatStore } from '../../stores/chatStore';
@@ -57,7 +57,9 @@ function TaskForm({ onCreated }: { onCreated: (t: Task) => void }) {
   const [developer, setDeveloper] = useState<AgentId>('claude');
   const [worktree, setWorktree] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const reviewer: AgentId = developer === 'claude' ? 'codex' : 'claude';
+  const [pickedReviewer, setReviewer] = useState<AgentId | null>(null);
+  // Revisor precisa ser outro agente: se a escolha coincidir com o desenvolvedor, usa o primeiro diferente.
+  const reviewer: AgentId = pickedReviewer && pickedReviewer !== developer ? pickedReviewer : AGENT_IDS.find((a) => a !== developer)!;
   const submit = async () => {
     const r = await createTask({ title, description, criteria: criteria.split('\n').map((c) => c.trim()).filter(Boolean), developer, reviewer, worktree });
     if (!r.ok) { setError(r.reason); return; }
@@ -72,13 +74,17 @@ function TaskForm({ onCreated }: { onCreated: (t: Task) => void }) {
       <label className="text-xs">Critérios de aceitação (um por linha)<textarea className={input} rows={3} value={criteria} onChange={(e) => setCriteria(e.target.value)} data-testid="task-criteria" /></label>
       <label className="text-xs">Desenvolvedor
         <select className={input} value={developer} onChange={(e) => setDeveloper(e.target.value as AgentId)} data-testid="task-developer">
-          <option value="claude">Claude Code</option>
-          <option value="codex">Codex</option>
+          {AGENT_IDS.map((a) => <option key={a} value={a}>{AGENT_NAMES[a]}</option>)}
+        </select>
+      </label>
+      <label className="text-xs">Revisor
+        <select className={input} value={reviewer} onChange={(e) => setReviewer(e.target.value as AgentId)} data-testid="task-reviewer">
+          {AGENT_IDS.filter((a) => a !== developer).map((a) => <option key={a} value={a}>{AGENT_NAMES[a]}</option>)}
         </select>
       </label>
       <label className="flex items-start gap-2 text-xs"><input type="checkbox" checked={worktree} onChange={(e) => setWorktree(e.target.checked)} data-testid="task-worktree" />
         <span>Trabalhar em worktree próprio (branch isolado; modo paralelo). A revisão usa o diff desse branch.</span></label>
-      <p className="text-xs text-muted">Revisor: {AGENT_NAMES[reviewer]}. Dica: inicie o revisor com permissões “somente leitura”.</p>
+      <p className="text-xs text-muted">Dica: inicie o revisor com permissões “somente leitura”.</p>
       {error && <p role="alert" className="text-xs text-warn" data-testid="task-error">{error}</p>}
       <Button type="submit" variant="primary" data-testid="task-create">Criar tarefa</Button>
     </form>

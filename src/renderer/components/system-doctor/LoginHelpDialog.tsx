@@ -1,14 +1,20 @@
+import type { AgentId } from '@shared/agents';
+import type { CheckId, DocId } from '@shared/doctor';
 import { useAgentStore } from '../../stores/agentStore';
 import { useAppStore } from '../../stores/appStore';
 import { useDoctorStore } from '../../stores/doctorStore';
 import { Button, Modal } from '../ui/Modal';
 
-const INFO = {
-  claude: { name: 'Claude Code', command: 'claude auth login', docId: 'claude-auth' as const, check: 'claude-auth' as const },
-  codex: { name: 'Codex', command: 'codex login', docId: 'codex-auth' as const, check: 'codex-auth' as const },
+const INFO: Record<AgentId, { name: string; command: string; docId: DocId; check: CheckId; note?: string }> = {
+  claude: { name: 'Claude Code', command: 'claude auth login', docId: 'claude-auth', check: 'claude-auth' },
+  codex: { name: 'Codex', command: 'codex login', docId: 'codex-auth', check: 'codex-auth' },
+  antigravity: {
+    name: 'Google Antigravity', command: 'agy login', docId: 'antigravity-auth', check: 'antigravity-auth',
+    note: 'Entre com a conta Google do seu plano (ex.: Google AI Pro). Sem navegador disponível, a CLI aceita "agy login --no-browser" e mostra um link para colar o código. Se o login falhar com "secret keyring is locked", desbloqueie o chaveiro do sistema (Acesso às Chaves no macOS).',
+  },
 };
 
-export function LoginHelpDialog({ agent, onClose }: { agent: 'claude' | 'codex' | null; onClose: () => void }) {
+export function LoginHelpDialog({ agent, onClose }: { agent: AgentId | null; onClose: () => void }) {
   const run = useDoctorStore((s) => s.run);
   const openDocs = useDoctorStore((s) => s.openDocs);
   const i = agent ? INFO[agent] : null;
@@ -31,6 +37,7 @@ export function LoginHelpDialog({ agent, onClose }: { agent: 'claude' | 'codex' 
           <p>O login é feito pelo fluxo oficial da própria CLI, com a sua assinatura. O DevFusion não vê nem guarda senhas ou tokens.</p>
           <p>{inMainLayout ? 'Use o botão abaixo para rodar o comando oficial no terminal integrado, ou rode no seu terminal:' : 'Rode no terminal (ou conclua esta etapa e use “Fazer login” no painel do agente):'}</p>
           <pre className="rounded bg-bg px-2 py-1 font-mono">{i.command}</pre>
+          {i.note && <p className="text-muted" data-testid="login-dialog-note">{i.note}</p>}
           <p className="text-muted">O navegador abrirá a página oficial de login. Quando o comando terminar no terminal integrado, a conta é revalidada automaticamente.</p>
         </div>
       )}

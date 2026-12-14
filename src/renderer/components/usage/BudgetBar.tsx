@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { AGENT_IDS, AGENT_NAMES, type AgentId } from '@shared/agents';
+import { AGENT_NAMES } from '@shared/agents';
+import { QUOTA_PROVIDERS, type QuotaProviderId } from '@shared/agentIds';
+import { AGENT_COLOR } from '../../lib/agentStyle';
 import type { BudgetState } from '@shared/budget';
 import { useAppStore } from '../../stores/appStore';
 import { useBudgetStore } from '../../stores/budgetStore';
 
-const COLOR: Record<AgentId, string> = { claude: 'text-claude', codex: 'text-codex' };
 const pct = (n: number) => `${n.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`;
 
-function Meter({ agent, state }: { agent: AgentId; state: BudgetState }) {
+function Meter({ agent, state }: { agent: QuotaProviderId; state: BudgetState }) {
   const p = state.providers[agent];
   const fill = Math.min(100, (p.spent / state.percent) * 100);
   const tone = p.stop ? 'bg-claude' : fill >= 70 ? 'bg-warn' : 'bg-accent';
@@ -16,7 +17,7 @@ function Meter({ agent, state }: { agent: AgentId; state: BudgetState }) {
   const target = sameWeek ? Math.min(100, p.baseline! + state.percent) : null;
   return (
     <div className="flex min-w-fit flex-1 items-center gap-2" data-testid={`budget-${agent}`}>
-      <span className={`shrink-0 font-medium ${COLOR[agent]}`}>{AGENT_NAMES[agent]}</span>
+      <span className={`shrink-0 font-medium ${AGENT_COLOR[agent]}`}>{AGENT_NAMES[agent]}</span>
       <div className="h-2 min-w-16 flex-1 overflow-hidden rounded bg-surface-2" role="progressbar" aria-label={`Limite semanal do ${AGENT_NAMES[agent]}`} aria-valuemin={0} aria-valuemax={state.percent} aria-valuenow={Math.min(p.spent, state.percent)}>
         <div className={`h-full ${tone}`} style={{ width: `${fill}%` }} />
       </div>
@@ -58,7 +59,8 @@ export function BudgetBar() {
       </span>
       {b.enabled && state?.enabled && (
         <>
-          {AGENT_IDS.map((a) => <Meter key={a} agent={a} state={state} />)}
+          {QUOTA_PROVIDERS.map((a) => <Meter key={a} agent={a} state={state} />)}
+          <span className="shrink-0 text-muted" data-testid="budget-antigravity-note" title="O Google não documenta os campos de `agy usage --json`. Veja a cota com /usage no terminal do Antigravity.">Antigravity: sem leitura oficial, fora do limite</span>
           <button className="rounded border border-border px-2 py-0.5 hover:bg-surface-2" onClick={() => void restart()} title="Começa a contar de novo a partir do uso atual" data-testid="budget-restart">Recomeçar</button>
         </>
       )}

@@ -128,6 +128,9 @@ Testes: `tests/unit/spend.test.ts` e `tests/e2e/spend.spec.ts` (este roda també
 | O7 | ✅ | O app só lê arquivos de eventos e mostra; não envia teclas nem decide nada. Quem dispara é o agente oficial. Revisão de código: o único caminho de escrita nos PTYs continua sendo o usuário (teclado, chat e tarefas). |
 | O8 | ✅ | 9 unitários novos do orquestrador + 1 de ambiente (token do ai-memory), 2 E2E novos, 1 teste real opcional (`DEVFUSION_REAL_TESTS=1 DEVFUSION_REAL_PROMPTS=1`, envia prompts). Totais locais: **146 unitários**, **44 E2E**, 3 testes do app empacotado (Fase 8) e 1 teste real do orquestrador. |
 
+## Google Antigravity
+O Antigravity não é orquestrador nem worker: `ORCH_AGENTS` continua `['claude', 'codex']`, o `AgentService` recusa `orchestrator: true` para ele e a barra de modo avisa. Ver [22-ANTIGRAVITY.md](22-ANTIGRAVITY.md).
+
 ## Riscos e limitações conhecidas
 - **Windows**: exige Git for Windows. O líder Codex inicia, mas o disparo de um worker por ele (PowerShell → Git Bash) ainda não foi testado com prompt real.
 - Os workers do Codex rodam com `-s workspace-write` (sandbox oficial). Os subagentes do Claude seguem as permissões da sessão do orquestrador.

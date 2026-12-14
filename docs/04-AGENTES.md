@@ -19,7 +19,7 @@ interface AgentAdapter {
 }
 type AgentStatus = 'idle' | 'running' | 'awaiting_approval' | 'rate_limited' | 'failed' | 'disconnected' | 'completed';
 ```
-CodexAdapter e ClaudeCodeAdapter implementam essa interface. Eventos estruturados quando disponíveis; não inferir término exclusivamente por texto ANSI ou espera fixa. PTY é apropriado para terminal interativo, não garante protocolo de automação confiável.
+CodexAdapter, ClaudeCodeAdapter e AntigravityAdapter (CLI `agy`, ver [22-ANTIGRAVITY.md](22-ANTIGRAVITY.md)) implementam essa interface por meio do `CliAgentAdapter`. A lista de agentes fica em `src/shared/agentIds.ts` (`AGENT_IDS`); `ORCH_AGENTS` (Dev Orchestrator) e `QUOTA_PROVIDERS` (uso e limite semanal) continuam só com Claude Code e Codex. Eventos estruturados quando disponíveis; não inferir término exclusivamente por texto ANSI ou espera fixa. PTY é apropriado para terminal interativo, não garante protocolo de automação confiável.
 
 ## Bus de mensagens
 ```json
@@ -48,3 +48,4 @@ Usuário solicita autenticação segura → Claude planeja → Codex valida plan
 ## Referências oficiais a confirmar durante implementação
 - https://developers.openai.com/codex/
 - https://code.claude.com/docs/
+- https://antigravity.google/docs/cli/reference/

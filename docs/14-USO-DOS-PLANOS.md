@@ -41,3 +41,7 @@ Pedido do usuário (2026-11-25): liberar uma parte da cota semanal e parar ao ch
 - Ao parar: encerra a sessão de agente daquele provedor (login não), os workers do Codex e bloqueia novos (`orchestrator/codex.blocked`, consultado pelo script do worker).
 - **Exceção registrada à regra "o app só exibe"**: aqui o app age, a pedido do usuário, com base apenas nos números oficiais de uso. Nunca lê a saída dos agentes nem envia texto a eles.
 - Teste real (2026-11-25, Windows 11): statusline do Claude entregou o uso semanal; o Codex foi lido pelo App Server; com o número simulado no limite, a sessão real do Claude foi encerrada, a do Codex continuou e um novo início foi recusado.
+
+## Google Antigravity
+- `agy usage --json` existe (CLI v1.5.22+), mas a documentação oficial não define os campos. O DevFusion não interpreta números sem formato oficial: o card do Antigravity aparece como "indisponível", com um botão que digita `/usage` no terminal do agente (o envio é seu).
+- O limite de gasto semanal vale só para Claude e Codex (`QUOTA_PROVIDERS`). O Antigravity nunca é parado nem bloqueado por ele.

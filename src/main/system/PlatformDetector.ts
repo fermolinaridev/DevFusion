@@ -3,7 +3,7 @@ import { accessSync, constants, statSync } from 'node:fs';
 import { homedir, arch, release } from 'node:os';
 import { delimiter as hostDelimiter, win32, posix } from 'node:path';
 
-export type ToolName = 'git' | 'claude' | 'codex' | 'node' | 'npm' | 'python' | 'python3' | 'docker' | 'brew' | 'winget' | 'ai-memory';
+export type ToolName = 'git' | 'claude' | 'codex' | 'node' | 'npm' | 'python' | 'python3' | 'docker' | 'brew' | 'winget' | 'ai-memory' | 'agy';
 
 export interface PlatformDetectorOptions {
   platform?: NodeJS.Platform;
@@ -66,6 +66,7 @@ export class PlatformDetector {
         this.join(programFiles, 'Git', 'cmd'),
         this.join(programFiles, 'nodejs'),
         this.join(localAppData, 'Programs', 'ai-memory'), // install.ps1 do ai-memory
+        this.join(localAppData, 'agy', 'bin'), // install.ps1/install.cmd do Google Antigravity CLI
       ];
     }
     return [this.join(this.home, '.local', 'bin'), '/opt/homebrew/bin', '/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin'];

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { NAV_ITEMS } from '../components/layout/Sidebar';
+import { AGENT_IDS } from '@shared/agents';
 import { focusTerminal } from '../components/agents/TerminalView';
 import { useAgentStore } from '../stores/agentStore';
 import { useAppStore } from '../stores/appStore';
@@ -13,6 +14,7 @@ export const SHORTCUTS: Array<{ keys: string; action: string }> = [
   { keys: `${MOD_LABEL}+K`, action: 'Ir para o chat compartilhado' },
   { keys: `${MOD_LABEL}+Shift+1`, action: 'Focar o terminal do Claude Code' },
   { keys: `${MOD_LABEL}+Shift+2`, action: 'Focar o terminal do Codex' },
+  { keys: `${MOD_LABEL}+Shift+3`, action: 'Focar o terminal do Google Antigravity' },
   { keys: `${MOD_LABEL}+Shift+.`, action: 'Parar tudo (encerra os agentes)' },
   { keys: `${MOD_LABEL}+S`, action: 'Salvar o arquivo no editor' },
   { keys: `${MOD_LABEL}+Shift+/`, action: 'Mostrar esta lista de atalhos' },
@@ -32,9 +34,9 @@ export function useShortcuts(onHelp: () => void): void {
       if (digit && !e.shiftKey) {
         const item = NAV_ITEMS[Number(digit) - 1];
         if (item) useAppStore.getState().setView(item.id); else handled = false;
-      } else if (digit && e.shiftKey && (digit === '1' || digit === '2')) {
+      } else if (digit && e.shiftKey && AGENT_IDS[Number(digit) - 1]) {
         useEditorStore.getState().activate('agents');
-        focusTerminal(digit === '1' ? 'claude' : 'codex');
+        focusTerminal(AGENT_IDS[Number(digit) - 1]!);
       } else if (e.code === 'KeyK' && !e.shiftKey) {
         (document.getElementById('chat-input') as HTMLTextAreaElement | null)?.focus();
       } else if (e.code === 'Period' && e.shiftKey) {

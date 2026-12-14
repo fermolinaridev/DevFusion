@@ -36,3 +36,10 @@ Fase 10 ([21-FASE10-ACESSO-REMOTO.md](21-FASE10-ACESSO-REMOTO.md)): primeira por
 - O cookie do celular é `HttpOnly; Secure; SameSite=Strict`. POST exige a origem da própria página. A página tem CSP sem scripts inline e monta tudo com `textContent`. O estado do celular passa por `redact()`.
 - Auditoria das ações remotas. O token nunca vai para log, URL (depois do pareamento) ou renderer; o do cliente fica no `safeStorage`.
 
+
+## Google Antigravity
+- **Execução:** só a CLI oficial `agy`, com argumentos separados (sem shell) e o mesmo ambiente em lista fixa das outras CLIs. `GEMINI_API_KEY`, `AGY_ADC_AUTH` e afins não são repassados.
+- **Credenciais:** login e credenciais ficam com a CLI (chaveiro do sistema). O DevFusion não lê tokens, cookies, Keychain nem Gerenciador de Credenciais.
+- **Flags e modos nunca usados:** `--dangerously-skip-permissions`, `--mode auto`, modo headless e ACP. O preset "somente leitura" usa `--mode plan`.
+- **Instalação:** scripts remotos de instalação nunca são executados pelo app.
+- **Migração 6:** recria tabelas com `foreign_keys` desligado só durante a transação e confere `foreign_key_check` antes do COMMIT. Se houver referência quebrada, desfaz tudo.

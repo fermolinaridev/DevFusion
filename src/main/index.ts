@@ -9,6 +9,7 @@ import type { InstallMethod } from '@shared/doctor';
 import { IPC, IPC_EVENTS, type IpcEvent } from '@shared/ipcChannels';
 import type { AppInfo, IpcHandlers } from '@shared/ipcContracts';
 import type { Settings } from '@shared/settings';
+import { AGENT_NAMES } from '@shared/agentIds';
 import { AgentService } from './agents/AgentService';
 import { ApprovalRepository } from './database/repositories/ApprovalRepository';
 import { MessageRepository } from './database/repositories/MessageRepository';
@@ -43,7 +44,7 @@ import { DependencyInstaller } from './system/DependencyInstaller';
 import { DOC_URLS, INSTALL_CATALOG } from './system/InstallCatalog';
 import { PlatformDetector } from './system/PlatformDetector';
 import { probePty } from './terminal/ptyProbe';
-import { aiMemoryRunCommand } from './agents/aiMemory';
+import { aiMemoryRunCommand, aiMemorySupports } from './agents/aiMemory';
 import { claudeLeadArgs, codexLeadArgs, orchestratorPaths, prepareOrchestrator } from './orchestrator/DevOrchestrator';
 import { WorkerMonitor } from './orchestrator/WorkerMonitor';
 import { resolveSpend } from '@shared/spend';
@@ -194,6 +195,7 @@ if (!app.requestSingleInstanceLock()) {
     const agentService = new AgentService({
       extraAgentArgs: { claude: () => claudeUsage.settingsArgs() },
       orchestratorArgs: (agent, cwd) => {
+        if (agent === 'antigravity') throw new Error('O papel de orquestrador está disponível só para Claude Code e Codex.');
         const s = settings.getAll();
         const shPath = detector.locateSh(s.cliPaths.git);
         if (!shPath) throw new Error('O Dev Orchestrator precisa do Git for Windows (Git Bash). Instale o Git pelo System Doctor e tente de novo.');
@@ -219,14 +221,15 @@ if (!app.requestSingleInstanceLock()) {
       },
       // Integração opcional (desligada por padrão): Claude e Codex iniciados via `ai-memory run`.
       wrapAgentLaunch: (agent, exe, args) => {
-        if (!settings.getAll().aiMemory.runAgents) return null;
+        // O ai-memory só tem harness para Claude Code e Codex: o Antigravity sempre inicia direto.
+        if (!settings.getAll().aiMemory.runAgents || !aiMemorySupports(agent)) return null;
         const mem = detector.locate('ai-memory').found;
         if (!mem) throw new Error('A integração com o ai-memory está ligada, mas o ai-memory não foi encontrado. Instale pelo System Doctor ou desligue em Configurações.');
         return aiMemoryRunCommand(mem.path, agent, exe, args);
       },
       detector,
       ptyFactory: nodePty,
-      configuredPaths: () => { const p = settings.getAll().cliPaths; return { claude: p.claude, codex: p.codex }; },
+      configuredPaths: () => { const p = settings.getAll().cliPaths; return { claude: p.claude, codex: p.codex, antigravity: p.antigravity }; },
       doctorResult: (id) => doctor.getReport().results.find((r) => r.id === id) ?? null,
       workspacePath: () => workspace.currentPath(),
       revalidate: (checks) => doctor.run(checks),
@@ -235,7 +238,7 @@ if (!app.requestSingleInstanceLock()) {
       // Log sanitizado (redact) para diagnosticar encerramentos inesperados das CLIs.
       onExitDiagnostics: (d) => {
         log.info(`Agente ${d.agent} encerrou`, d);
-        if (d.kind === 'agent' && !d.stoppedByUser && d.exitCode !== 0) notifier.notify('agentFailed', `${d.agent === 'claude' ? 'Claude Code' : 'Codex'} encerrou com erro`, `O processo terminou com código ${d.exitCode}.`);
+        if (d.kind === 'agent' && !d.stoppedByUser && d.exitCode !== 0) notifier.notify('agentFailed', `${AGENT_NAMES[d.agent]} encerrou com erro`, `O processo terminou com código ${d.exitCode}.`);
       },
       onSessionCreated: (id, agent, kind) => {
         const wsId = workspace.currentId();
@@ -450,7 +453,7 @@ if (!app.requestSingleInstanceLock()) {
         if (key === 'aiMemory') log.info('Integração ai-memory', { runAgents: next.aiMemory.runAgents });
         if (key === 'remoteAccess') { audit.record('remote.settings', null, { enabled: next.remoteAccess.enabled, port: next.remoteAccess.port }); void remoteHub?.sync(); }
         // Caminho de CLI alterado: revalida as ferramentas afetadas.
-        if (key === 'cliPaths') void doctor.run(['git', 'claude', 'codex']);
+        if (key === 'cliPaths') void doctor.run(['git', 'claude', 'codex', 'antigravity']);
         return next;
       },
       [IPC.doctorGetReport]: () => doctor.getReport(),
@@ -623,7 +626,7 @@ if (!app.requestSingleInstanceLock()) {
           settings: { ...s, cliPaths: Object.fromEntries(Object.entries(s.cliPaths).map(([k, v]) => [k, v ? detector.shortenHome(v) : null])), lastWorkspaceId: s.lastWorkspaceId ? '(definido)' : null },
           doctor: doctor.getReport().results.map((c) => ({ id: c.id, state: c.state, version: c.version, detail: c.detail })),
           agents: agentService.list().map((a) => ({ agent: a.agent, status: a.status, kind: a.kind, exitCode: a.exitCode, permission: a.permission, location: a.location.kind })),
-          usage: { claude: strip(usageReport.claude), codex: strip(usageReport.codex) },
+          usage: { claude: strip(usageReport.claude), codex: strip(usageReport.codex), antigravity: strip(usageReport.antigravity) },
           log: tailLog(300),
         };
         await writeFile(r.filePath, JSON.stringify(diag, null, 2), 'utf8');

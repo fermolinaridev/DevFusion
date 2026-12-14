@@ -84,16 +84,19 @@
     es.onerror = function () { setConn('reconectando…', ''); };
   }
 
+  var NAMES = { claude: 'Claude Code', codex: 'Codex', antigravity: 'Google Antigravity' };
+  var SHORT = { claude: 'Claude', codex: 'Codex', antigravity: 'Antigravity' };
+
   function render() {
     var s = state;
     $('machine').textContent = s.machine + (s.workspace ? ' · ' + s.workspace : '');
     // Agentes
     var ag = $('agents'); clear(ag);
-    ['claude', 'codex'].forEach(function (id) {
+    ['claude', 'codex', 'antigravity'].forEach(function (id) {
       var a = s.agents.filter(function (x) { return x.agent === id; })[0];
       var card = el('div', 'card');
       var head = el('div', 'head');
-      head.appendChild(el('div', 'title', id === 'claude' ? 'Claude Code' : 'Codex'));
+      head.appendChild(el('div', 'title', NAMES[id]));
       var st = a ? a.status : 'idle';
       head.appendChild(el('span', 'pill ' + st, STATUS[st] || st));
       card.appendChild(head);
@@ -135,15 +138,16 @@
       head.appendChild(el('div', 'title', t.title));
       head.appendChild(el('span', 'pill', TASK[t.status] || t.status));
       card.appendChild(head);
-      card.appendChild(el('div', 'meta', 'dev: ' + t.developer + ' · revisão: ' + t.reviewer + ' · rodada ' + t.rounds + '/' + t.maxRounds + ' · ' + when(t.updatedAt)));
+      card.appendChild(el('div', 'meta', 'dev: ' + (SHORT[t.developer] || t.developer) + ' · revisão: ' + (SHORT[t.reviewer] || t.reviewer) + ' · rodada ' + t.rounds + '/' + t.maxRounds + ' · ' + when(t.updatedAt)));
       tk.appendChild(card);
     });
     // Uso
     var us = $('usage'); clear(us);
-    ['claude', 'codex'].forEach(function (id) {
+    ['claude', 'codex', 'antigravity'].forEach(function (id) {
       var u = s.usage[id];
+      if (!u) return;
       var card = el('div', 'card');
-      card.appendChild(el('div', 'title', (id === 'claude' ? 'Claude' : 'Codex') + (u.plan ? ' · ' + u.plan : '')));
+      card.appendChild(el('div', 'title', SHORT[id] + (u.plan ? ' · ' + u.plan : '')));
       if (u.status !== 'ok' || !u.windows.length) card.appendChild(el('div', 'meta', u.note || 'Sem dados de uso ainda.'));
       u.windows.forEach(function (w) {
         card.appendChild(el('div', 'meta', w.label + ': ' + Math.round(w.usedPercent) + '%' + (w.resetsAt ? ' · reinicia ' + when(w.resetsAt) : '')));

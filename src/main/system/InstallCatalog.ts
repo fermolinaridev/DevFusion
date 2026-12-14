@@ -7,6 +7,9 @@ export const DOC_URLS: Record<DocId, string> = {
   'claude-auth': 'https://code.claude.com/docs/en/iam',
   'codex-cli': 'https://developers.openai.com/codex/cli',
   'codex-auth': 'https://developers.openai.com/codex/auth',
+  'antigravity-cli': 'https://antigravity.google/docs/install/?tab=cli',
+  'antigravity-auth': 'https://antigravity.google/docs/cli/reference/',
+  'antigravity-troubleshooting': 'https://antigravity.google/docs/cli/troubleshooting/',
   'git-download': 'https://git-scm.com/downloads',
   'node-download': 'https://nodejs.org/en/download',
   'ai-memory': 'https://github.com/akitaonrails/ai-memory#quick-start',
@@ -32,6 +35,7 @@ const PERM_WINGET = 'O próprio Windows pode pedir permissão (UAC) para o insta
 const PERM_NPM = 'Instala no diretório global do npm. Se ele exigir administrador (EACCES), a instalação falhará; o DevFusion nunca usa sudo.';
 const PERM_MANUAL = 'Não é executado pelo DevFusion: o app apenas abre a página oficial.';
 const AI_MEMORY_SETUP_NOTE = 'Depois de instalar, rode `ai-memory setup` no seu terminal: ele cria o serviço local e o token e mostra o plano antes de alterar as configurações do Claude Code e do Codex.';
+const ANTIGRAVITY_AFTER_NOTE = 'Depois de instalar, clique em "Revalidar" (o DevFusion procura também no local oficial, mesmo que o PATH só valha para terminais novos) e faça login com "Fazer login" no painel do Antigravity (agy login, conta Google).';
 const REMOTE_SCRIPT_NOTE = 'Scripts baixados da internet não são executados automaticamente pelo DevFusion. Revise a página oficial e rode no seu terminal, se quiser.';
 
 /**
@@ -86,6 +90,23 @@ export const INSTALL_CATALOG: readonly CatalogEntry[] = [
     id: 'codex-script-windows', dependency: 'codex', platforms: ['win32'], title: 'Instalador oficial (PowerShell)',
     sourceUrl: DOC_URLS['codex-cli'], command: null, manualCommand: 'powershell -ExecutionPolicy ByPass -c "irm https://chatgpt.com/codex/install.ps1 | iex"',
     permissions: PERM_MANUAL, notes: [REMOTE_SCRIPT_NOTE],
+  },
+  // ---------------------------------------------------------------- Google Antigravity CLI (antigravity.google/docs/install/?tab=cli)
+  // Só instaladores por script são documentados: o DevFusion mostra o comando e nunca o executa.
+  {
+    id: 'antigravity-script-windows', dependency: 'antigravity', platforms: ['win32'], title: 'Instalador oficial (PowerShell)',
+    sourceUrl: DOC_URLS['antigravity-cli'], command: null, manualCommand: 'irm https://antigravity.google/cli/install.ps1 | iex',
+    permissions: PERM_MANUAL, notes: ['Instala para o seu usuário em %LOCALAPPDATA%\\agy\\bin; não pede administrador.', ANTIGRAVITY_AFTER_NOTE, REMOTE_SCRIPT_NOTE],
+  },
+  {
+    id: 'antigravity-script-cmd', dependency: 'antigravity', platforms: ['win32'], title: 'Instalador oficial (Prompt de Comando)',
+    sourceUrl: DOC_URLS['antigravity-cli'], command: null, manualCommand: 'curl -fsSL https://antigravity.google/cli/install.cmd -o install.cmd && install.cmd && del install.cmd',
+    permissions: PERM_MANUAL, notes: [ANTIGRAVITY_AFTER_NOTE, REMOTE_SCRIPT_NOTE],
+  },
+  {
+    id: 'antigravity-script-posix', dependency: 'antigravity', platforms: ['darwin', 'linux'], title: 'Instalador oficial (script)',
+    sourceUrl: DOC_URLS['antigravity-cli'], command: null, manualCommand: 'curl -fsSL https://antigravity.google/cli/install.sh | bash',
+    permissions: PERM_MANUAL, notes: ['Instala em ~/.local/bin/agy (Apple Silicon e Intel, conforme a página oficial).', ANTIGRAVITY_AFTER_NOTE, REMOTE_SCRIPT_NOTE],
   },
   // ---------------------------------------------------------------- Git (git-scm.com/downloads)
   {

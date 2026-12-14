@@ -19,7 +19,7 @@ flowchart TD
 Electron, React, TypeScript, Vite, Tailwind CSS, shadcn/ui, Zustand, Node.js integrado, node-pty, xterm.js, SQLite, Zod, Monaco Editor, Git Worktree, Electron Builder, Vitest e Playwright. IPC local é preferível a WebSocket no MVP. Não é necessário Docker, Redis ou PostgreSQL.
 
 ## Camadas
-Renderer: interface, estado visual e consulta via ponte tipada. Preload: API mínima com validação. Main: processos, arquivos, Git, banco, segurança e diagnóstico. Adapters: encapsulam capacidades e protocolos oficiais. Orquestrador: regras determinísticas, não requer outro modelo. Persistência: SQLite com migrações. Terminal: PTY e eventos, com backpressure e limites de memória.
+Renderer: interface, estado visual e consulta via ponte tipada. Preload: API mínima com validação. Main: processos, arquivos, Git, banco, segurança e diagnóstico. Adapters: encapsulam capacidades e protocolos oficiais (Claude Code, Codex e Google Antigravity; lista única em `src/shared/agentIds.ts`). Orquestrador: regras determinísticas, não requer outro modelo. Persistência: SQLite com migrações. Terminal: PTY e eventos, com backpressure e limites de memória.
 
 ## Estrutura proposta
 ```text
@@ -30,6 +30,7 @@ src/
     agents/AgentAdapter.ts
     agents/ClaudeCodeAdapter.ts
     agents/CodexAdapter.ts
+    agents/AntigravityAdapter.ts   # Google Antigravity (CLI agy), ver 22-ANTIGRAVITY.md
     orchestrator/Orchestrator.ts
     orchestrator/MessageBus.ts
     orchestrator/TaskScheduler.ts

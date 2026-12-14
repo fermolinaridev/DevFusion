@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AGENT_NAMES, type AgentId } from '@shared/agents';
+import { AGENT_IDS, AGENT_NAMES, type AgentId } from '@shared/agents';
 import type { GitFileStatus, MergeCheck, WorktreeInfo } from '@shared/git';
 import { useAgentStore } from '../../stores/agentStore';
 import { useGitStore } from '../../stores/gitStore';
@@ -57,8 +57,7 @@ function NewWorktree({ branches, current }: { branches: string[]; current: strin
       <div className="flex gap-1.5">
         <select className={`${input} flex-1`} value={agent} onChange={(e) => setAgent(e.target.value as AgentId | '')} aria-label="Agente responsável">
           <option value="">sem agente definido</option>
-          <option value="claude">para Claude Code</option>
-          <option value="codex">para Codex</option>
+          {AGENT_IDS.map((a) => <option key={a} value={a}>para {AGENT_NAMES[a]}</option>)}
         </select>
         <Button type="submit" variant="primary" disabled={name.trim().length < 2} data-testid="worktree-create">Criar…</Button>
       </div>

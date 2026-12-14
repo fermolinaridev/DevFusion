@@ -24,7 +24,7 @@ test('primeira execução em ambiente limpo: onboarding, modo degradado e app co
   await expect(page.getByTestId('onboarding-continue')).toHaveText('Continuar em modo degradado');
   await page.getByTestId('onboarding-continue').click();
   await expect(page.getByTestId('doctor-banner')).toContainText('Modo degradado');
-  await expect(page.getByTestId('agents-summary')).toHaveText('Agentes: 0 de 2 prontos');
+  await expect(page.getByTestId('agents-summary')).toHaveText('Agentes: 0 de 3 prontos');
   await app.close();
 
   // Reinício: sem onboarding, mas o diagnóstico roda de novo.
@@ -41,7 +41,7 @@ test('ambos os agentes prontos: modo completo', async () => {
   await expect(page.getByTestId('onboarding-continue')).toHaveText('Continuar');
   await expect(page.getByTestId('onboarding-summary')).toHaveText('Os dois agentes estão prontos.');
   await passOnboarding(page);
-  await expect(page.getByTestId('agents-summary')).toHaveText('Agentes: 2 de 2 prontos');
+  await expect(page.getByTestId('agents-summary')).toHaveText('Agentes: 2 de 3 prontos');
   await expect(page.getByTestId('agent-status-claude')).toHaveText('pronto · sessão não iniciada');
   await expect(page.getByTestId('agent-status-codex')).toHaveText('pronto · sessão não iniciada');
   await app.close();

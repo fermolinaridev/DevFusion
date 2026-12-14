@@ -33,7 +33,7 @@ describe('check ai-memory do System Doctor', () => {
   afterEach(() => { tools.cleanup(); rmSync(dir, { recursive: true, force: true }); });
   const ctx = (): CheckContext => ({
     detector: new PlatformDetector({ env: { DEVFUSION_TOOL_PATH: tools.dir, HOME: process.env['HOME'] } }), run: runCommand,
-    cliPaths: { git: null, claude: null, codex: null }, userDataDir: dir, workspacePath: null, minFreeDiskBytes: 1,
+    cliPaths: { git: null, claude: null, codex: null, antigravity: null }, userDataDir: dir, workspacePath: null, minFreeDiskBytes: 1,
     freeDiskBytes: async () => 1e12, connect: async () => ({ ok: true, ms: 1 }), connectivityTargets: { anthropic: { host: 'a', port: 1 }, openai: { host: 'o', port: 1 } },
     ptyProbe: async () => ({ ok: true, ms: 1 }),
   });

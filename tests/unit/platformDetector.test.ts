@@ -67,6 +67,7 @@ describe('PlatformDetector (Windows, sem executar)', () => {
       'C:\\Program Files\\Git\\cmd',
       'C:\\Program Files\\nodejs',
       'C:\\Users\\u\\AppData\\Local\\Programs\\ai-memory',
+      'C:\\Users\\u\\AppData\\Local\\agy\\bin',
     ]);
     expect(d.childEnv()['PATH']!.split(';')[0]).toBe('C:\\Windows');
   });

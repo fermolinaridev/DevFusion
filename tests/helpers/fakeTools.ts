@@ -181,15 +181,25 @@ export const SPECS = {
     'login status': loggedIn ? { stdout: 'Logged in using ChatGPT\n' } : { stderr: 'Not logged in\n', exitCode: 1 },
   }),
   node: (version = 'v22.12.0'): FakeToolSpec => ({ '--version': { stdout: `${version}\n` } }),
+  /** Google Antigravity CLI (`agy`): `login --status` só informa pelo código de saída (0/1). */
+  agy: (loggedIn: boolean | 'weird' = true): FakeToolSpec => ({
+    '--version': { stdout: 'agy 1.5.22\n' },
+    'login --status': loggedIn === 'weird' ? { exitCode: 7 } : loggedIn ? { stdout: 'Signed in\n' } : { stderr: 'Not signed in\n', exitCode: 1 },
+  }),
   /** CLI de agente interativa; o login "autentica" recriando a CLI com status logado. */
-  interactiveAgent: (agent: 'claude' | 'codex', opts: { loggedIn?: boolean; ignoreSigint?: boolean; ignoreSigterm?: boolean; noBracketedPaste?: boolean; mouseTracking?: boolean } = {}): FakeToolSpec => {
-    const base = agent === 'claude' ? SPECS.claude(opts.loggedIn ?? true) : SPECS.codex(opts.loggedIn ?? true);
-    const loggedInSpec: FakeToolSpec = { ...(agent === 'claude' ? SPECS.claude(true) : SPECS.codex(true)), '': { interactive: { banner: `${agent} falso` } } };
+  interactiveAgent: (agent: 'claude' | 'codex' | 'antigravity', opts: { loggedIn?: boolean; ignoreSigint?: boolean; ignoreSigterm?: boolean; noBracketedPaste?: boolean; mouseTracking?: boolean; argvLog?: string } = {}): FakeToolSpec => {
+    const specOf = (loggedIn: boolean) => (agent === 'claude' ? SPECS.claude(loggedIn) : agent === 'codex' ? SPECS.codex(loggedIn) : SPECS.agy(loggedIn));
+    const tool = agent === 'antigravity' ? 'agy' : agent;
+    const base = specOf(opts.loggedIn ?? true);
+    const loggedInSpec: FakeToolSpec = { ...specOf(true), '': { interactive: { banner: `${agent} falso` } } };
     const loginKey = agent === 'claude' ? 'auth login' : 'login';
+    const interactive = { interactive: { banner: `${agent} falso`, ignoreSigint: opts.ignoreSigint, ignoreSigterm: opts.ignoreSigterm, noBracketedPaste: opts.noBracketedPaste, mouseTracking: opts.mouseTracking, argvLog: opts.argvLog } };
     return {
       ...base,
-      '': { interactive: { banner: `${agent} falso`, ignoreSigint: opts.ignoreSigint, ignoreSigterm: opts.ignoreSigterm, noBracketedPaste: opts.noBracketedPaste, mouseTracking: opts.mouseTracking } },
-      [loginKey]: { stdout: 'Abrindo navegador… Login successful.\n', create: { [agent]: loggedInSpec } },
+      '': interactive,
+      // Antigravity: modo somente leitura (`--mode plan`) também abre a TUI falsa.
+      ...(agent === 'antigravity' ? { '--mode plan': interactive } : {}),
+      [loginKey]: { stdout: 'Abrindo navegador… Login successful.\n', create: { [tool]: loggedInSpec } },
     };
   },
 };

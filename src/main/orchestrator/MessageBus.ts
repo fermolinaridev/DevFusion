@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { AGENT_NAMES, type AgentId } from '@shared/agents';
+import { AGENT_IDS, AGENT_NAMES, type AgentId } from '@shared/agents';
+import { isAgentId } from '@shared/agentIds';
 import { MAX_MESSAGE_CHARS, forwardHeader as header, type ChatMessage, type ChatTarget, type MessageKind } from '@shared/orchestration';
 import type { MessageRepository } from '../database/repositories/MessageRepository';
 import type { LoopGuard } from './LoopGuard';
@@ -19,6 +20,12 @@ export interface MessageBusDeps {
 
 export const forwardHeader = (from: AgentId) => header(AGENT_NAMES[from]);
 
+/** "A", "A e B", "A, B e C". */
+export function listNames(agents: readonly AgentId[]): string {
+  const n = agents.map((a) => AGENT_NAMES[a]);
+  return n.length <= 1 ? (n[0] ?? '') : `${n.slice(0, -1).join(', ')} e ${n.at(-1)}`;
+}
+
 /**
  * Barramento do modo manual: valida, deduplica, persiste e entrega por colagem no
  * terminal. Não lê a saída dos agentes nem envia Enter: submeter é sempre do usuário.
@@ -31,14 +38,16 @@ export class MessageBus {
     if (!workspaceId) throw new BusError('Selecione um workspace antes de enviar mensagens.');
     const body = input.content.trim();
     if (!body) throw new BusError('Mensagem vazia.');
-    const targets: AgentId[] = input.to === 'both' ? ['claude', 'codex'] : [input.to];
-    if (input.sender === 'claude' || input.sender === 'codex') {
-      if (targets.includes(input.sender)) throw new BusError('Um agente não pode encaminhar para si mesmo.');
-    }
-    const text = input.sender === 'claude' || input.sender === 'codex' ? `${forwardHeader(input.sender)}\n\n${body}` : body;
+    const fromAgent = isAgentId(input.sender) ? input.sender : null;
+    const targets: AgentId[] = input.to === 'both' ? ['claude', 'codex']
+      : input.to === 'all' ? AGENT_IDS.filter((a) => a !== fromAgent && this.d.isRunning(a))
+      : [input.to];
+    if (input.to === 'all' && targets.length === 0) throw new BusError('Nenhum agente com sessão aberta para receber a mensagem.');
+    if (fromAgent && targets.includes(fromAgent)) throw new BusError('Um agente não pode encaminhar para si mesmo.');
+    const text = fromAgent ? `${forwardHeader(fromAgent)}\n\n${body}` : body;
     if (text.length > MAX_MESSAGE_CHARS) throw new BusError(`Mensagem acima de ${MAX_MESSAGE_CHARS} caracteres.`);
     const stopped = targets.filter((t) => !this.d.isRunning(t));
-    if (stopped.length) throw new BusError(`Inicie ${stopped.map((t) => AGENT_NAMES[t]).join(' e ')} antes de enviar.`);
+    if (stopped.length) throw new BusError(`Inicie ${listNames(stopped)} antes de enviar.`);
     if (this.d.guard.checkDuplicate(input.to, text)) throw new BusError('Mensagem idêntica enviada há instantes para o mesmo destino; ignorada.');
 
     for (const t of targets) {

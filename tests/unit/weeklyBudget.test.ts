@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { AgentId } from '../../src/shared/agentIds';
 import { WeeklyBudgetSettingsSchema, type BudgetState, type WeeklyBudgetSettings } from '../../src/shared/budget';
-import type { ProviderUsage, UsageReport } from '../../src/shared/usage';
+import { ANTIGRAVITY_USAGE, type ProviderUsage, type UsageReport } from '../../src/shared/usage';
 import { WeeklyBudget } from '../../src/main/usage/WeeklyBudget';
 import { codexWorkerScript, orchestratorInstructions, orchestratorPaths, type OrchestratorContext } from '../../src/main/orchestrator/DevOrchestrator';
 import { DEFAULT_ORCHESTRATOR } from '../../src/shared/orchestrator';
@@ -24,7 +24,7 @@ const usage = (provider: AgentId, weekly: number | null, over: { resetsAt?: stri
     { label: 'Semanal (7 dias)', usedPercent: weekly, resetsAt: over.resetsAt ?? WEEK_END, windowMinutes: 10080 },
   ],
 });
-const report = (claude: number | null, codex: number | null = null): UsageReport => ({ claude: usage('claude', claude), codex: usage('codex', codex) });
+const report = (claude: number | null, codex: number | null = null): UsageReport => ({ claude: usage('claude', claude), codex: usage('codex', codex), antigravity: ANTIGRAVITY_USAGE });
 /** Nova leitura do Claude `min` minutos depois. */
 const tick = (b: WeeklyBudget, claude: number, min = 1) => { clock += min * MIN; b.observe(report(claude)); };
 
@@ -92,21 +92,21 @@ describe('limite semanal', () => {
     b.observe(report(90));
     for (const v of [92, 94, 96]) tick(b, v);
     clock += MIN;
-    b.observe({ claude: usage('claude', 2, { resetsAt: '2026-12-07T00:00:00.000Z' }), codex: usage('codex', null) });
+    b.observe({ claude: usage('claude', 2, { resetsAt: '2026-12-07T00:00:00.000Z' }), codex: usage('codex', null), antigravity: ANTIGRAVITY_USAGE });
     expect(b.state().providers.claude).toMatchObject({ spent: 8, current: 2, stop: null });
     clock += MIN;
-    b.observe({ claude: usage('claude', 1, { resetsAt: '2026-12-07T00:00:00.000Z' }), codex: usage('codex', null) });
+    b.observe({ claude: usage('claude', 1, { resetsAt: '2026-12-07T00:00:00.000Z' }), codex: usage('codex', null), antigravity: ANTIGRAVITY_USAGE });
     expect(b.state().providers.claude.spent).toBe(8);
   });
 
   it('leitura velha não vira ponto de partida; repetida, com erro ou sem janela semanal não conta', () => {
     const b = make();
-    b.observe({ claude: usage('claude', 8, { at: clock - 60 * MIN }), codex: usage('codex', null) });
+    b.observe({ claude: usage('claude', 8, { at: clock - 60 * MIN }), codex: usage('codex', null), antigravity: ANTIGRAVITY_USAGE });
     expect(b.state().providers.claude.baseline).toBeNull();
     b.observe(report(10)); b.observe(report(10));
-    b.observe({ claude: usage('claude', 90, { status: 'error', at: clock + MIN }), codex: usage('codex', null) });
+    b.observe({ claude: usage('claude', 90, { status: 'error', at: clock + MIN }), codex: usage('codex', null), antigravity: ANTIGRAVITY_USAGE });
     const noWeek = usage('claude', 90, { at: clock + MIN }); noWeek.windows = noWeek.windows.slice(0, 1);
-    b.observe({ claude: noWeek, codex: usage('codex', null) });
+    b.observe({ claude: noWeek, codex: usage('codex', null), antigravity: ANTIGRAVITY_USAGE });
     expect(b.state().providers.claude).toMatchObject({ baseline: 10, spent: 0 });
   });
 
