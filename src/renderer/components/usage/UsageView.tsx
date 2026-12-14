@@ -58,7 +58,8 @@ function ProviderCard({ u, now }: { u: ProviderUsage; now: number }) {
         {u.plan && <span className="rounded bg-surface-2 px-1.5 text-xs whitespace-nowrap text-muted">plano {u.plan}</span>}
         <span className="ml-auto text-xs text-muted" data-testid={`usage-${u.provider}-updated`}>{u.updatedAt ? `atualizado ${ago(u.updatedAt, now)}` : ''}</span>
       </div>
-      {u.windows.map((w) => <Bar key={w.label} w={w} now={now} testId={`usage-${u.provider}-${w.windowMinutes ?? w.label}`} />)}
+      {/* Antigravity tem uma janela de cada duração por grupo de modelos: o teste usa a posição. */}
+      {u.windows.map((w, i) => <Bar key={w.label} w={w} now={now} testId={u.provider === 'antigravity' ? `usage-antigravity-${i}` : `usage-${u.provider}-${w.windowMinutes ?? w.label}`} />)}
       {u.extras.limitReached && <p role="alert" className="text-xs text-warn">Limite atingido ({u.extras.limitReached}). O DevFusion não contorna limites: aguarde o reinício.</p>}
       {u.extras.ordinaryUsageAllowed === false && <p role="alert" className="text-xs text-warn">O provedor informa que o uso incluído no plano não está liberado agora.</p>}
       {(u.extras.resetCreditsAvailable ?? 0) > 0 && (

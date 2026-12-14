@@ -12,6 +12,7 @@ import { PlatformDetector } from '../../src/main/system/PlatformDetector';
 import { runCommand } from '../../src/main/system/ProcessRunner';
 import { SystemDoctor } from '../../src/main/system/SystemDoctor';
 import { TerminalManager } from '../../src/main/terminal/TerminalManager';
+import { readAntigravityUsage } from '../../src/main/usage/AntigravityUsageReader';
 import { readCodexUsage } from '../../src/main/usage/CodexUsageReader';
 import { DEFAULT_SETTINGS } from '../../src/shared/settings';
 
@@ -54,6 +55,15 @@ describe('CLIs reais (opcional)', () => {
     expect(v.stdout.trim()).toMatch(/^\d+\.\d+/);
     const s = await runCommand(found.path, ['login', '--status'], { env: detector.childEnv(), timeoutMs: 20_000 });
     expect([0, 1]).toContain(s.exitCode);
+  }, 60_000);
+
+  it('Antigravity: uso do plano por `agy usage --json` (só leitura, sem consumir cota)', async () => {
+    const found = detector.locate('agy').found;
+    if (!found) return;
+    const u = await readAntigravityUsage({ agyPath: () => found.path, env: () => detector.childEnv() });
+    console.log('agy usage', u.status, u.windows.map((w) => `${w.label} ${w.usedPercent}%`).join(' · '), u.note ?? '');
+    expect(['ok', 'unavailable']).toContain(u.status);
+    if (u.status === 'ok') expect(u.windows.some((w) => w.windowMinutes === 10080)).toBe(true);
   }, 60_000);
 
   it('as CLIs abrem num PTY e encerram sem deixar processo', async () => {

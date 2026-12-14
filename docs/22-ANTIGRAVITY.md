@@ -65,17 +65,34 @@ O DevFusion só abre a CLI oficial num terminal, o que fica dentro do permitido.
 - **Celular** (acesso pela rede de casa): mostra o estado do Antigravity.
 
 ## Uso dos planos
-- `agy usage --json` existe (v1.5.22+), mas a documentação **não define os campos**.
-- Para não inventar números, horários ou janelas, o card do Antigravity aparece como "indisponível".
-- O botão **Ver cota no terminal (/usage)** digita `/usage` no terminal do Antigravity; quem envia é você.
-- Pela documentação, o painel oficial mostra a cota por grupo de modelos, com janela semanal e de 5 horas.
-- **Limite semanal:** não vale para o Antigravity. Ele nunca é parado nem bloqueado por esse limite, e a barra avisa isso.
+- **Fonte:** `agy usage --json` (CLI 1.5.22+), comando oficial de leitura. Não conversa com o modelo e não gasta cota. O app consulta a cada 5 minutos, e a cada 30 segundos com o limite semanal ligado e o Antigravity ou um worker rodando.
+- **Formato:** a documentação descreve as colunas, não os nomes dos campos. O formato foi conferido com a CLI 1.5.30 numa conta Google AI Pro (2026-12-14): `command.data.groups[]`, cada grupo com `buckets[]` (`window`: `weekly` ou `5h`; `remaining_fraction`; `reset_time` opcional). O app valida esse formato com zod. Se mudar, o card mostra "indisponível" em vez de números inventados.
+- **Card:** uma barra por grupo e janela. Gemini vem primeiro; depois **Claude/GPT** (Claude dentro do Antigravity usa a cota do Google, separada da do Claude Code). Uso = 100% − restante.
+- O botão **Ver cota no terminal (/usage)** continua: digita `/usage` no terminal do Antigravity; quem envia é você.
+- **Limite semanal:** vale para o Antigravity. Conta o grupo de modelos mais gasto. Ao atingir, encerra a sessão do Antigravity, para os workers dele e bloqueia novos (`orchestrator/agy.blocked`, consultado pelo script do worker).
 
-## Orquestração
-- O Antigravity **não** pode ser orquestrador nem worker do Dev Orchestrator.
-- O papel depende de instruções, roster e scripts validados só com Claude Code e Codex.
-- O ACP e o modo headless, embora permitidos pelos termos, não foram avaliados.
-- No modo Dev Orchestrator, a interface avisa que o Antigravity fica fora.
+## Dev Orchestrator
+O Antigravity pode ser o **orquestrador** (centro) e receber tarefas como **worker** (coluna direita, embaixo dos workers do Codex). Tudo usa recursos oficiais da CLI, conferidos com a CLI real nesta máquina.
+
+### Como worker
+- **Comando:** `agy -p "<instruções do worker + tarefa>" --output-format stream-json --model <modelo>-<esforço> --mode accept-edits --sandbox --settings '{"toolPermission":"proceed-in-sandbox"}'`, rodado na pasta da tarefa pelo script `orchestrator/devfusion-agy-worker.sh`.
+- **Permissões:** `accept-edits` edita só dentro da pasta da tarefa (o Antigravity bloqueia fora do workspace por padrão). Comandos de terminal rodam no sandbox oficial sem pedir aprovação (`proceed-in-sandbox`). O `--settings` vale só para a sessão e nunca é gravado pela CLI. Nunca usa `--dangerously-skip-permissions` nem `--mode auto`.
+- **Monitor:** o card lê os eventos oficiais do modo headless (`step_update` para comandos e edições, `result` para status, resposta e tokens). Pode ser parado um a um, e **Parar tudo** encerra todos.
+- **Modelos:** os nomes de `agy models`. O esforço vira sufixo do modelo (`gemini-4-neon-high`) e é ajustado ao que cada modelo aceita (Carbon e Claude vão até "alto").
+- **Padrão por classe:** trivial Gemini 4 Hydrogen baixo, rotina Hydrogen médio, complexa Gemini 4 Neon alto, crítica Neon muito alto. Os níveis de gasto e o Eco também valem.
+- **Instruções do worker:** a CLI não tem flag de prompt de sistema no modo headless, então as instruções do worker vão no começo do prompt.
+
+### Como orquestrador
+- **Instruções:** a CLI não tem flag de prompt de sistema. O caminho oficial é um **agente personalizado**: o app grava `~/.gemini/config/agents/devfusion-orchestrator.md` (Markdown com frontmatter, formato da documentação) a cada início e abre `agy --agent devfusion-orchestrator --model <modelo> --add-dir <pasta de pedidos>`.
+- **Ferramentas do orquestrador:** ler código, buscar, rodar comandos e perguntar (`view_file`, `list_dir`, `grep_search`, `find_by_name`, `run_command`, `command_status`, `send_command_input`, `ask_question`, `read_url_content`, `search_web`). Sem ferramentas de escrita: a implementação vai para os workers. Os nomes são os internos da CLI 1.5.30, conferidos no evento `init`; com um nome desconhecido a CLI pode travar.
+- **Pedidos de worker:** o terminal do Antigravity roda isolado. No Windows, com permissões restritas, o Git Bash não abre (`NtCreateDirectoryObject … 0xC0000022`) e nada fora do projeto pode ser gravado. Por isso o orquestrador não dispara o worker direto:
+  1. roda o script de pedido (`powershell -NoProfile -ExecutionPolicy Bypass -File …\devfusion-dispatch.ps1` no Windows, `sh …/devfusion-dispatch.sh` no macOS/Linux), com aprovação sua no terminal;
+  2. o script grava o pedido na pasta `orchestrator/requests` (liberada com `--add-dir`) e espera;
+  3. o DevFusion (`WorkerBroker`) valida provedor (`codex` ou `antigravity`), classe, pasta e tarefa, e roda o mesmo script de worker que Claude e Codex usam;
+  4. a resposta (texto e código de saída) volta pelo mesmo arquivo.
+- **Workers disponíveis:** Codex e Antigravity. Workers do Claude ficam desligados com o Antigravity no centro, como com o Codex (decisão de termos: subagentes do Claude só com o Claude Code no centro).
+- **ai-memory:** sem harness para o Antigravity; com ele no centro, a memória fica de fora da sessão.
+- **Primeira vez:** a TUI do Antigravity mostra a configuração inicial e o aceite dos termos e do uso de dados. Isso é com você; o DevFusion não responde por você.
 
 ## ai-memory
 O ai-memory não tem harness para o Antigravity. Com a integração ligada, o Antigravity inicia direto, sem `ai-memory run`.
@@ -104,7 +121,8 @@ O ai-memory não tem harness para o Antigravity. Com a integração ligada, o An
   - caminho configurado e inválido;
   - Doctor com CLI falsa;
   - três agentes em PTYs independentes, `--mode plan`, colagem sem Enter, Ctrl+C, login, falha de processo e worktree;
-  - recusa do papel de orquestrador;
+  - uso por `agy usage --json` (formato real), limite semanal com o Antigravity e contagem antiga;
+  - orquestrador (agente personalizado, `--add-dir`, PowerShell no Windows), worker (script real com CLI falsa) e pedidos pelo `WorkerBroker` (`tests/unit/antigravityOrchestrator.test.ts`);
   - chat "todos os abertos";
   - tarefas;
   - migração de um banco v5 com dados;
@@ -113,7 +131,7 @@ O ai-memory não tem harness para o Antigravity. Com a integração ligada, o An
   - uso indisponível.
 - **E2E (`tests/e2e/antigravity.spec.ts`):**
   - agentes visíveis (1, 2, 3) e persistência;
-  - Dev Orchestrator só com Claude/Codex;
+  - Dev Orchestrator com o Antigravity no centro e coluna de workers;
   - card de uso;
   - caminho configurado;
   - com CLI falsa: Doctor, três sessões, chat para todos, encaminhamento e login.
@@ -123,7 +141,9 @@ O ai-memory não tem harness para o Antigravity. Com a integração ligada, o An
 ## Limitações
 - CLI real testada só no Windows (`npm run test:real`, com PATH mínimo). Passaram a detecção no local oficial, a versão, o status da conta e a abertura e o encerramento num PTY junto com o Claude Code e o Codex.
 - Ainda não testados com a CLI real: sessão com conta conectada, macOS e Linux. Os testes de sessão, login e três agentes usam uma CLI falsa.
-- Sem leitura automática da cota (campos de `agy usage --json` não documentados) e sem limite semanal para o Antigravity.
-- Sem automação: nada de headless, ACP, orquestração ou envio automático.
+- O formato de `agy usage --json` foi conferido na prática, não documentado: se o Google mudar, o card fica "indisponível" até o app ser ajustado.
+- No modo lado a lado continua sem automação: o envio é o seu Enter. Headless só nos workers do Dev Orchestrator; ACP não é usado.
+- Testado com a CLI real só no Windows: worker pelo script, e orquestrador em `-p` disparando um worker pelo pedido (`DEVFUSION_REAL_PROMPTS=1`). A TUI interativa do orquestrador não foi testada de ponta a ponta, porque a primeira abertura pede o aceite dos termos, que é seu.
+- Os nomes internos das ferramentas do orquestrador e o formato do uso podem mudar com versões novas da CLI.
 - Sem logotipo oficial: a cor do Antigravity é um azul neutro, porque as diretrizes de marca não foram verificadas.
 - `agy login --status` não diz se a conta usa o plano, API key ou ADC.

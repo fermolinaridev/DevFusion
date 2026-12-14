@@ -11,7 +11,7 @@ import { useGitStore } from '../../stores/gitStore';
 import { TerminalView, terminalSelection } from '../agents/TerminalView';
 import { OutboundDialog, type OutboundDraft } from '../chat/OutboundDialog';
 import { Button } from '../ui/Modal';
-import { EFFORT_LABEL, modelLabel } from '@shared/orchestrator';
+import { EFFORT_LABEL, leadSlot as leadSlotOf, modelLabel } from '@shared/orchestrator';
 import { resolveSpend } from '@shared/spend';
 
 const IS_MAC = navigator.userAgent.includes('Mac');
@@ -40,7 +40,7 @@ function statusLabel(info: AgentSessionInfo | undefined, installed: boolean | nu
 export function AgentPane({ agent, orchestrator = false }: { agent: AgentId; orchestrator?: boolean }) {
   const orchSettings = useAppStore((s) => s.settings.orchestrator);
   const orch = useMemo(() => resolveSpend(orchSettings), [orchSettings]);
-  const leadSlot = agent === 'claude' ? orch.leadClaude : orch.leadCodex;
+  const leadSlot = leadSlotOf(orch, agent);
   const report = useDoctorStore((s) => s.report);
   const info = useAgentStore((s) => s.sessions[agent]);
   const error = useAgentStore((s) => s.errors[agent]);

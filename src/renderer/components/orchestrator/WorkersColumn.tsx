@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AgentId } from '@shared/agents';
 import { AGENT_NAMES } from '@shared/agents';
 import { EFFORT_LABEL, TIER_LABEL, modelLabel, type WorkerInfo, type WorkerStatus } from '@shared/orchestrator';
+import { useAppStore } from '../../stores/appStore';
 import { useWorkersStore } from '../../stores/workersStore';
 import { AGENT_COLOR } from '../../lib/agentStyle';
 import { Button } from '../ui/Modal';
@@ -23,8 +24,11 @@ export function WorkersColumn({ provider }: { provider: AgentId }) {
   const workers = snapshot.workers.filter((w) => w.provider === provider);
   const running = workers.filter((w) => w.status === 'running').length;
   useEffect(() => { if (!running) return; const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, [running]);
-  const empty = snapshot.lead === 'codex' && provider === 'claude'
-    ? 'Com o Codex como orquestrador, workers do Claude ficam desligados (decisão de termos). Troque o orquestrador para o Claude Code para usá-los.'
+  // Antes de iniciar, vale o orquestrador escolhido na barra de modo.
+  const chosenLead = useAppStore((s) => s.settings.orchestrator.lead);
+  const lead = snapshot.lead ?? chosenLead;
+  const empty = lead !== 'claude' && provider === 'claude'
+    ? `Com o ${AGENT_NAMES[lead]} como orquestrador, workers do Claude ficam desligados (decisão de termos). Troque o orquestrador para o Claude Code para usá-los.`
     : snapshot.lead ? 'Nenhum worker ainda. O orquestrador dispara conforme a tarefa.' : 'Inicie o orquestrador no centro. Os workers aparecem aqui quando ele os disparar.';
   return (
     <section aria-label={`Agentes ${AGENT_NAMES[provider]}`} data-testid={`workers-${provider}`} className="flex h-full flex-col bg-bg">
@@ -41,7 +45,7 @@ export function WorkersColumn({ provider }: { provider: AgentId }) {
               {w.tier && <span className="rounded bg-surface-2 px-1.5 py-0.5">{TIER_LABEL[w.tier]}</span>}
               <span className="rounded bg-surface-2 px-1.5 py-0.5" data-testid="worker-model">{modelLabel(w.model)}{w.effort ? ` · esforço ${EFFORT_LABEL[w.effort]}` : ''}</span>
               <span className="ml-auto text-muted">{elapsed(w, now)}</span>
-              {w.provider === 'codex' && w.status === 'running' && <Button variant="ghost" className="!px-1.5 !py-0 text-xs" onClick={() => void stop(w.id)} data-testid="worker-stop">Parar</Button>}
+              {w.provider !== 'claude' && w.status === 'running' && <Button variant="ghost" className="!px-1.5 !py-0 text-xs" onClick={() => void stop(w.id)} data-testid="worker-stop">Parar</Button>}
             </div>
             {w.task && <p className="mt-1 line-clamp-3 whitespace-pre-wrap" title={w.task} data-testid="worker-task">{w.task}</p>}
             {w.activity && w.status === 'running' && <p className="mt-1 truncate font-mono text-muted" title={w.activity}>{w.activity}</p>}

@@ -37,10 +37,10 @@ describe('Antigravity: configuração da CLI oficial', () => {
     expect(ANTIGRAVITY_CONFIG.capabilities).toMatchObject({ interactive: true, automatable: false });
   });
 
-  it('é o terceiro agente, fora do orquestrador e do limite semanal', () => {
+  it('é o terceiro agente, no Dev Orchestrator e no limite semanal', () => {
     expect(AGENT_IDS).toEqual(['claude', 'codex', 'antigravity']);
-    expect(ORCH_AGENTS).not.toContain('antigravity');
-    expect(QUOTA_PROVIDERS).not.toContain('antigravity');
+    expect(ORCH_AGENTS).toContain('antigravity');
+    expect(QUOTA_PROVIDERS).toContain('antigravity');
   });
 
   it('ai-memory: sem harness para o Antigravity (inicia direto)', () => {
@@ -230,7 +230,7 @@ describe.skipIf(process.platform === 'win32')('Antigravity no AgentService (PTY 
 });
 
 describe('Antigravity no AgentService (sem processo)', () => {
-  it('CLI ausente falha com mensagem; papel de orquestrador é recusado antes de abrir processo', async () => {
+  it('CLI ausente falha com mensagem antes de abrir processo, também como orquestrador', async () => {
     const tools = new FakeToolDir(); const ws = mkdtempSync(join(tmpdir(), 'devfusion-ws-'));
     const orchestratorArgs = vi.fn(() => []);
     const svc = new AgentService({
@@ -240,8 +240,7 @@ describe('Antigravity no AgentService (sem processo)', () => {
     });
     try {
       await expect(svc.start('antigravity', 'agent', 80, 24)).rejects.toThrow(/Google Antigravity não foi encontrado/);
-      await expect(svc.start('antigravity', 'agent', 80, 24, 'cli-default', undefined, true)).rejects.toThrow(/só para Claude Code e Codex/);
-      expect(orchestratorArgs).not.toHaveBeenCalled();
+      await expect(svc.start('antigravity', 'agent', 80, 24, 'cli-default', undefined, true)).rejects.toThrow(/Google Antigravity não foi encontrado/);
     } finally { await svc.stopAll(); tools.cleanup(); rmSync(ws, { recursive: true, force: true }); }
   });
 });
@@ -316,14 +315,13 @@ describe('persistência e retrocompatibilidade', () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  it('uso indisponível é declarado, sem números inventados; limite semanal nunca bloqueia o Antigravity', () => {
-    expect(ANTIGRAVITY_USAGE).toMatchObject({ provider: 'antigravity', status: 'unavailable', windows: [], plan: null, updatedAt: null });
-    expect(ANTIGRAVITY_USAGE.note).toContain('/usage');
+  it('antes da primeira leitura, o uso fica "consultando", sem números; o limite semanal conta o Antigravity', () => {
+    expect(ANTIGRAVITY_USAGE).toMatchObject({ provider: 'antigravity', status: 'no-data', windows: [], plan: null, updatedAt: null });
     const dir = mkdtempSync(join(tmpdir(), 'devfusion-budget-'));
     try {
       const b = new WeeklyBudget({ file: join(dir, 'b.json'), settings: () => ({ enabled: true, percent: 1 }), emit: () => undefined, onStop: () => undefined });
       expect(b.blocked('antigravity')).toBeNull();
-      expect(Object.keys(b.state().providers)).toEqual(['claude', 'codex']);
+      expect(Object.keys(b.state().providers)).toEqual(['claude', 'codex', 'antigravity']);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

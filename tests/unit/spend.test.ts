@@ -4,12 +4,13 @@ import { migrate, openDatabase } from '../../src/main/database/Database';
 import { SettingsRepository } from '../../src/main/database/repositories/SettingsRepository';
 import { claudeLeadArgs, claudeWorkerAgents, codexLeadArgs, codexWorkerScript, orchestratorInstructions, orchestratorPaths, type OrchestratorContext } from '../../src/main/orchestrator/DevOrchestrator';
 import { CLAUDE_MODELS, CODEX_MODELS, DEFAULT_ORCHESTRATOR, EFFORTS, ORCH_TIERS, OrchestratorSettingsSchema, SPEND_LEVELS, type OrchestratorSettings, type SpendLevel } from '../../src/shared/orchestrator';
-import { ECO_MAX_PARALLEL, claudeRank, codexRank, resolveSpend } from '../../src/shared/spend';
+import { ECO_MAX_PARALLEL, agyRank, claudeRank, codexRank, resolveSpend } from '../../src/shared/spend';
 
 const at = (spend: SpendLevel, eco = false, over: Partial<OrchestratorSettings> = {}) => resolveSpend({ ...DEFAULT_ORCHESTRATOR, ...over, spend, eco });
 const ctx = (settings: OrchestratorSettings): OrchestratorContext => ({ settings, ...orchestratorPaths(join('x', 'userData')), workspacePath: join('x', 'proj'), codexPath: '/bin/codex', aiMemoryPath: null });
 const STRONG_CLAUDE = claudeRank({ model: 'claude-opus-5-5', effort: 'medium' });
 const STRONG_CODEX = codexRank({ model: 'gpt-6.2-astra', effort: 'medium' });
+const STRONG_AGY = agyRank({ model: 'gemini-4-neon', effort: 'medium' });
 
 describe('nível de gasto', () => {
   it('"alto" sem Eco é exatamente a configuração do usuário', () => {
@@ -24,9 +25,11 @@ describe('nível de gasto', () => {
         const a = at(SPEND_LEVELS[i - 1]!, eco); const b = at(SPEND_LEVELS[i]!, eco);
         expect(claudeRank(b.leadClaude)).toBeGreaterThanOrEqual(claudeRank(a.leadClaude));
         expect(codexRank(b.leadCodex)).toBeGreaterThanOrEqual(codexRank(a.leadCodex));
+        expect(agyRank(b.leadAntigravity)).toBeGreaterThanOrEqual(agyRank(a.leadAntigravity));
         for (const t of ORCH_TIERS) {
           expect(claudeRank(b.roster[t].claude)).toBeGreaterThanOrEqual(claudeRank(a.roster[t].claude));
           expect(codexRank(b.roster[t].codex)).toBeGreaterThanOrEqual(codexRank(a.roster[t].codex));
+          expect(agyRank(b.roster[t].antigravity)).toBeGreaterThanOrEqual(agyRank(a.roster[t].antigravity));
         }
       }
     }
@@ -37,12 +40,13 @@ describe('nível de gasto', () => {
       const s = at(l, eco).roster[t];
       expect(claudeRank(s.claude), `${l} ${t}`).toBeGreaterThanOrEqual(STRONG_CLAUDE);
       expect(codexRank(s.codex), `${l} ${t}`).toBeGreaterThanOrEqual(STRONG_CODEX);
+      expect(agyRank(s.antigravity), `${l} ${t}`).toBeGreaterThanOrEqual(STRONG_AGY);
     }
   });
 
   it('ultra baixo usa os modelos mais leves no que é simples; ultra usa esforço máximo no difícil', () => {
-    expect(at('ultra-baixo').roster.trivial).toEqual({ claude: { model: 'claude-haiku-5-5', effort: 'low' }, codex: { model: 'gpt-6-luna', effort: 'low' } });
-    expect(at('ultra').roster.critica).toEqual({ claude: { model: 'claude-opus-5-5', effort: 'max' }, codex: { model: 'gpt-6.2-astra', effort: 'max' } });
+    expect(at('ultra-baixo').roster.trivial).toEqual({ claude: { model: 'claude-haiku-5-5', effort: 'low' }, codex: { model: 'gpt-6-luna', effort: 'low' }, antigravity: { model: 'gemini-4-hydrogen', effort: 'low' } });
+    expect(at('ultra').roster.critica).toEqual({ claude: { model: 'claude-opus-5-5', effort: 'max' }, codex: { model: 'gpt-6.2-astra', effort: 'max' }, antigravity: { model: 'gemini-4-neon', effort: 'max' } });
   });
 });
 
@@ -55,7 +59,9 @@ describe('modo Eco', () => {
       for (const t of ORCH_TIERS) {
         expect(claudeRank(on.roster[t].claude)).toBeLessThanOrEqual(claudeRank(off.roster[t].claude));
         expect(codexRank(on.roster[t].codex)).toBeLessThanOrEqual(codexRank(off.roster[t].codex));
+        expect(agyRank(on.roster[t].antigravity)).toBeLessThanOrEqual(agyRank(off.roster[t].antigravity));
       }
+      expect(agyRank(on.leadAntigravity)).toBeLessThanOrEqual(agyRank(off.leadAntigravity));
       expect(on.roster.critica).toEqual(off.roster.critica);
       expect(on.maxParallel).toBe(ECO_MAX_PARALLEL);
     }
@@ -70,7 +76,7 @@ describe('modo Eco', () => {
   });
 
   it('respeita um roster personalizado já mais leve que o do Eco', () => {
-    const light = { claude: { model: 'claude-haiku-5-5', effort: 'low' }, codex: { model: 'gpt-6-luna', effort: 'low' } } as const;
+    const light = { claude: { model: 'claude-haiku-5-5', effort: 'low' }, codex: { model: 'gpt-6-luna', effort: 'low' }, antigravity: { model: 'gemini-4-hydrogen', effort: 'low' } } as const;
     const r = at('alto', true, { roster: { ...DEFAULT_ORCHESTRATOR.roster, rotina: light, complexa: light } });
     expect(r.roster.rotina).toEqual(light);
     expect(r.roster.complexa).toEqual(light);

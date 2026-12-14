@@ -21,7 +21,7 @@ test.afterEach(() => {
 const termText = (page: Page, agent: string) => page.locator(`[data-testid="terminal-${agent}"] .xterm-rows`);
 
 // Roda também no Windows: nada aqui depende das CLIs falsas.
-test('Antigravity na interface: agentes visíveis (1 a 3), uso sem números inventados e caminho configurável', async () => {
+test('Antigravity na interface: agentes visíveis (1 a 3), Dev Orchestrator, uso sem números inventados e caminho configurável', async () => {
   let { app, page } = await launch(dir, { toolDir: tools.dir });
   await passOnboarding(page);
   await expect(page.getByTestId('agents-summary')).toHaveText(/de 3 prontos|verificando/);
@@ -49,14 +49,22 @@ test('Antigravity na interface: agentes visíveis (1 a 3), uso sem números inve
   await page.getByTestId('visible-codex').click();
   await expect(page.getByTestId('agent-pane-codex')).toBeVisible();
 
-  // O Dev Orchestrator continua só com Claude Code e Codex.
+  // Dev Orchestrator: o Antigravity pode ser o orquestrador e tem a própria coluna de workers.
   await page.getByTestId('mode-orchestrator').click();
-  await expect(page.getByTestId('orchestrator-lead').locator('option')).toHaveCount(2);
+  await expect(page.getByTestId('orchestrator-lead').locator('option')).toHaveCount(3);
+  await expect(page.getByTestId('workers-antigravity')).toBeVisible();
+  await expect(page.getByTestId('spend-row-trivial')).toContainText('Gemini 4 Hydrogen');
+  await page.getByTestId('orchestrator-lead').selectOption('antigravity');
+  await expect(page.getByTestId('orchestrator-pane')).toContainText('Orquestrador · Google Antigravity');
+  await expect(page.getByTestId('orchestrator-model')).toContainText('Gemini 4 Neon');
+  await expect(page.getByTestId('workers-claude')).toContainText('workers do Claude ficam desligados');
+  await page.getByTestId('orchestrator-lead').selectOption('claude');
   await page.getByTestId('mode-direct').click();
 
   await page.getByRole('button', { name: 'Uso dos planos' }).click();
+  // Sem o `agy` instalado: indisponível, sem números.
   await expect(page.getByTestId('usage-antigravity')).toHaveAttribute('data-status', 'unavailable');
-  await expect(page.getByTestId('usage-antigravity-note')).toContainText('/usage');
+  await expect(page.getByTestId('usage-antigravity-note')).toContainText('não encontrado');
   await expect(page.getByTestId('usage-antigravity').locator('[role="progressbar"]')).toHaveCount(0);
   await expect(page.getByTestId('usage-antigravity-open')).toBeDisabled();
 

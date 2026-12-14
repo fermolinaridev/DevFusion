@@ -41,28 +41,29 @@ O valor tem que ser igual à linha do arquivo em `SHA256SUMS.txt`.
 - **Encaminhar**: selecione texto num terminal (no Codex, segure ⌥ Option no macOS ou Shift no Windows/Linux) e use **Encaminhar**.
 - **Tarefas desenvolvedor/revisor**, **Git Worktrees** (um branch por agente), **editor**, **histórico** e **uso dos planos**: veja a barra lateral. Atalhos: ⌘/Ctrl+Shift+/.
 - **Parar tudo** encerra todos os agentes e os processos filhos.
-- **Google Antigravity** (opcional): instale a CLI oficial `agy` pelo comando que o System Doctor mostra (Windows: `irm https://antigravity.google/cli/install.ps1 | iex`; macOS/Linux: `curl -fsSL https://antigravity.google/cli/install.sh | bash`), clique em **Revalidar** e em **Fazer login** (conta Google). Na barra de modo, **Agentes** escolhe quais colunas aparecem (1 a 3). A cota do Antigravity é vista com `/usage` no terminal dele; o limite semanal e o Dev Orchestrator não valem para ele. Detalhes e solução de problemas: [22-ANTIGRAVITY.md](22-ANTIGRAVITY.md).
+- **Google Antigravity** (opcional): instale a CLI oficial `agy` pelo comando que o System Doctor mostra (Windows: `irm https://antigravity.google/cli/install.ps1 | iex`; macOS/Linux: `curl -fsSL https://antigravity.google/cli/install.sh | bash`), clique em **Revalidar** e em **Fazer login** (conta Google). Na barra de modo, **Agentes** escolhe quais colunas aparecem (1 a 3). A cota do Antigravity aparece em Uso dos planos (por grupo de modelos) e conta no limite semanal; ele também pode ser orquestrador ou worker do Dev Orchestrator. Detalhes e solução de problemas: [22-ANTIGRAVITY.md](22-ANTIGRAVITY.md).
 
 - **Limite semanal** (abaixo dos terminais): ligue e escolha quanto da cota semanal aceita gastar, por exemplo 15%. Se a semana está em 8%, o agente para em 23%, ou um pouco antes se o ritmo recente indicar que o próximo passo passaria.
-  - Claude e Codex têm contas separadas. Ao atingir, só a sessão daquele agente é encerrada, e ela não inicia de novo até você aumentar o limite ou clicar em **Recomeçar**. Com o Codex no limite, o orquestrador também não dispara novos workers dele.
+  - Claude, Codex e Antigravity têm contas separadas. Ao atingir, só a sessão daquele agente é encerrada, e ela não inicia de novo até você aumentar o limite ou clicar em **Recomeçar**. Com o Codex ou o Antigravity no limite, o orquestrador também não dispara novos workers dele.
   - A contagem começa quando você liga e continua ao reabrir o app. **Recomeçar** conta a partir do uso atual.
   - Os números são os oficiais da conta inteira: gastos fora do DevFusion também contam. O do Claude chega depois da primeira resposta; o do Codex é lido a cada 30 segundos enquanto ele trabalha. Entre uma leitura e outra o gasto pode passar um pouco do limite.
 
 ## 4. Dev Orchestrator
 No topo da área dos agentes, escolha **Modo → Dev Orchestrator**. A tela vira três colunas:
 - **Esquerda**: agentes do Claude Code trabalhando.
-- **Centro**: o orquestrador, que é o Claude Code (Opus 5.5, esforço alto) ou o Codex (GPT-6.2-Astra, esforço alto), à sua escolha.
-- **Direita**: agentes do Codex trabalhando.
+- **Centro**: o orquestrador, que é o Claude Code (Opus 5.5, esforço alto), o Codex (GPT-6.2-Astra, esforço alto) ou o Google Antigravity (Gemini 4 Neon, esforço alto), à sua escolha.
+- **Direita**: agentes do Codex (em cima) e do Antigravity (embaixo) trabalhando.
 
 Clique em **Iniciar orquestrador** e diga o que precisa. Ele classifica cada tarefa (trivial, rotina, complexa, crítica) e dispara workers com o modelo e o esforço da classe. Por exemplo, tarefa trivial vai para Claude Sonnet com esforço baixo; complexa vai para Opus alto ou GPT-6.2-Astra alto.
 
-Cada card mostra modelo, esforço, tarefa, status, tempo e o resultado. Workers do Codex podem ser parados um a um; **Parar tudo** encerra o orquestrador e todos os workers.
+Cada card mostra modelo, esforço, tarefa, status, tempo e o resultado. Workers do Codex e do Antigravity podem ser parados um a um; **Parar tudo** encerra o orquestrador e todos os workers.
 
 - **Gasto de tokens** (embaixo do Modo): Ultra baixo, Médio, Alto, Muito alto ou Ultra, e o botão **Eco**, que reduz o gasto em qualquer nível. Abra **Modelos neste nível** para ver o que cada tarefa vai usar. Nos níveis prontos, tarefa difícil usa modelo forte até no Ultra baixo.
 - O roster (modelo e esforço por classe, usado no nível Alto) e o limite de workers simultâneos ficam em **Configurações → Dev Orchestrator**.
 - Workers gastam a cota do seu plano.
 - Aprovações de permissão continuam com você, no terminal do orquestrador. Com o Codex como orquestrador, cada worker pede aprovação para rodar fora do sandbox.
-- Com o Codex como orquestrador, workers do Claude ficam desligados (decisão de termos do DevFusion).
+- Com o Codex ou o Antigravity como orquestrador, workers do Claude ficam desligados (decisão de termos do DevFusion).
+- Com o Antigravity como orquestrador, cada worker é um pedido ao DevFusion: você aprova o comando no terminal dele e o DevFusion dispara o worker. Na primeira abertura, a TUI do Antigravity pede a configuração inicial e o aceite dos termos; responda você.
 - O orquestrador não faz commit, push nem merge sem você pedir. Trabalho em paralelo vai para worktrees separados, e integrar é decisão sua.
 - No Windows, precisa do Git for Windows (Git Bash).
 

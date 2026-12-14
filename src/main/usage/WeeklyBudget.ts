@@ -22,10 +22,10 @@ const MeterSchema = z.object({
   steps: z.array(z.number()),
 });
 type Meter = z.infer<typeof MeterSchema>;
-const FileSchema = z.object({ startedAt: z.string(), claude: MeterSchema, codex: MeterSchema });
-type Saved = z.infer<typeof FileSchema>;
-
 const newMeter = (): Meter => ({ ...EMPTY_PROVIDER_BUDGET, resetsAt: null, readAt: null, steps: [] });
+// Antigravity com `default`: a contagem gravada antes dele continua válida.
+const FileSchema = z.object({ startedAt: z.string(), claude: MeterSchema, codex: MeterSchema, antigravity: MeterSchema.default(newMeter) });
+type Saved = z.infer<typeof FileSchema>;
 const round = (n: number) => Math.round(n * 10) / 10;
 
 export interface WeeklyBudgetDeps {
@@ -54,7 +54,7 @@ export class WeeklyBudget {
   state(): BudgetState {
     const s = this.d.settings();
     const view = (m: Meter) => ({ baseline: m.baseline, current: m.current, spent: round(m.spent), stop: s.enabled ? m.stop : null });
-    return { enabled: s.enabled, percent: s.percent, startedAt: s.enabled ? this.data.startedAt : null, providers: { claude: view(this.data.claude), codex: view(this.data.codex) } };
+    return { enabled: s.enabled, percent: s.percent, startedAt: s.enabled ? this.data.startedAt : null, providers: { claude: view(this.data.claude), codex: view(this.data.codex), antigravity: view(this.data.antigravity) } };
   }
 
   /** Zera a contagem: o uso atual vira o novo ponto de partida. */
@@ -83,7 +83,6 @@ export class WeeklyBudget {
   /** Mensagem quando o agente não pode iniciar; null quando pode. */
   blocked(agent: AgentId): string | null {
     const s = this.d.settings();
-    // Sem leitura oficial de uso (Antigravity), o limite não se aplica: nunca bloqueia.
     if (!(QUOTA_PROVIDERS as readonly AgentId[]).includes(agent)) return null;
     const a = agent as QuotaProviderId;
     if (!s.enabled || !this.data[a].stop) return null;
@@ -91,7 +90,8 @@ export class WeeklyBudget {
   }
 
   private read(agent: QuotaProviderId, u: ProviderUsage): boolean {
-    const w = u.windows.find((x) => x.windowMinutes === WEEK_MINUTES);
+    // Antigravity tem uma cota semanal por grupo de modelos: conta a do grupo mais gasto.
+    const w = u.windows.filter((x) => x.windowMinutes === WEEK_MINUTES).sort((a, b) => b.usedPercent - a.usedPercent)[0];
     if (u.status !== 'ok' || !w || !u.updatedAt) return false;
     const m = this.data[agent];
     if (m.readAt !== null && Date.parse(u.updatedAt) <= Date.parse(m.readAt)) return false;
@@ -109,7 +109,7 @@ export class WeeklyBudget {
     }
     const gap = Date.parse(u.updatedAt) - Date.parse(m.readAt!);
     if (delta > 0 && gap <= FRESH_MS) m.steps = [...m.steps, delta].slice(-RECENT_STEPS);
-    Object.assign(m, { spent: m.spent + delta, current: w.usedPercent, resetsAt: w.resetsAt, readAt: u.updatedAt });
+    Object.assign(m, { spent: m.spent + delta, current: w.usedPercent, resetsAt: w.resetsAt ?? m.resetsAt, readAt: u.updatedAt });
     this.evaluate(agent);
     return true;
   }
@@ -138,7 +138,7 @@ export class WeeklyBudget {
     return s;
   }
 
-  private fresh(): Saved { return { startedAt: new Date(this.now()).toISOString(), claude: newMeter(), codex: newMeter() }; }
+  private fresh(): Saved { return { startedAt: new Date(this.now()).toISOString(), claude: newMeter(), codex: newMeter(), antigravity: newMeter() }; }
 
   private load(): Saved | null {
     try { return FileSchema.parse(JSON.parse(readFileSync(this.d.file, 'utf8'))); } catch { return null; }

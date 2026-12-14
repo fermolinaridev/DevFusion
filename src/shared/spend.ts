@@ -1,4 +1,4 @@
-import { CLAUDE_MODELS, CODEX_MODELS, EFFORTS, type Effort, type OrchestratorSettings, type OrchTier, type SpendLevel } from './orchestrator';
+import { AGY_MODELS, CLAUDE_MODELS, CODEX_MODELS, EFFORTS, type Effort, type OrchestratorSettings, type OrchTier, type SpendLevel } from './orchestrator';
 
 /**
  * Nível de gasto e modo Eco do Dev Orchestrator. Só trocam o modelo e o esforço que o orquestrador
@@ -8,8 +8,9 @@ import { CLAUDE_MODELS, CODEX_MODELS, EFFORTS, type Effort, type OrchestratorSet
  */
 type ClaudeSlot = OrchestratorSettings['leadClaude'];
 type CodexSlot = OrchestratorSettings['leadCodex'];
+type AgySlot = OrchestratorSettings['leadAntigravity'];
 type Roster = OrchestratorSettings['roster'];
-type Preset = Pick<OrchestratorSettings, 'leadClaude' | 'leadCodex' | 'roster'>;
+type Preset = Pick<OrchestratorSettings, 'leadClaude' | 'leadCodex' | 'leadAntigravity' | 'roster'>;
 
 const HAIKU = 'claude-haiku-5-5';
 const SONNET = 'claude-sonnet-5-5';
@@ -17,22 +18,27 @@ const OPUS = 'claude-opus-5-5';
 const LUNA = 'gpt-6-luna';
 const SOL = 'gpt-6.2-sol';
 const ASTRA = 'gpt-6.2-astra';
-const pair = (claude: ClaudeSlot['model'], codex: CodexSlot['model'], effort: Effort) => ({ claude: { model: claude, effort }, codex: { model: codex, effort } });
-const preset = (lead: ReturnType<typeof pair>, roster: Roster): Preset => ({ leadClaude: lead.claude, leadCodex: lead.codex, roster });
+const HYDROGEN = 'gemini-4-hydrogen';
+const CARBON = 'gemini-4-carbon';
+const NEON = 'gemini-4-neon';
+/** `agyEffort`: o Antigravity às vezes precisa de outro esforço para os níveis ficarem em ordem crescente. */
+const pair = (claude: ClaudeSlot['model'], codex: CodexSlot['model'], agy: AgySlot['model'], effort: Effort, agyEffort: Effort = effort) =>
+  ({ claude: { model: claude, effort }, codex: { model: codex, effort }, antigravity: { model: agy, effort: agyEffort } });
+const preset = (lead: ReturnType<typeof pair>, roster: Roster): Preset => ({ leadClaude: lead.claude, leadCodex: lead.codex, leadAntigravity: lead.antigravity, roster });
 
 /** Níveis prontos. "alto" não está aqui: usa o que o usuário define em Configurações. */
 const PRESETS: Record<Exclude<SpendLevel, 'alto'>, Preset> = {
-  'ultra-baixo': preset(pair(SONNET, SOL, 'medium'), {
-    trivial: pair(HAIKU, LUNA, 'low'), rotina: pair(SONNET, SOL, 'low'), complexa: pair(OPUS, ASTRA, 'medium'), critica: pair(OPUS, ASTRA, 'high'),
+  'ultra-baixo': preset(pair(SONNET, SOL, CARBON, 'medium'), {
+    trivial: pair(HAIKU, LUNA, HYDROGEN, 'low'), rotina: pair(SONNET, SOL, HYDROGEN, 'low'), complexa: pair(OPUS, ASTRA, NEON, 'medium'), critica: pair(OPUS, ASTRA, NEON, 'high'),
   }),
-  medio: preset(pair(SONNET, SOL, 'high'), {
-    trivial: pair(HAIKU, LUNA, 'medium'), rotina: pair(SONNET, SOL, 'medium'), complexa: pair(OPUS, ASTRA, 'medium'), critica: pair(OPUS, ASTRA, 'high'),
+  medio: preset(pair(SONNET, SOL, CARBON, 'high'), {
+    trivial: pair(HAIKU, LUNA, HYDROGEN, 'medium', 'low'), rotina: pair(SONNET, SOL, HYDROGEN, 'medium'), complexa: pair(OPUS, ASTRA, NEON, 'medium'), critica: pair(OPUS, ASTRA, NEON, 'high'),
   }),
-  'muito-alto': preset(pair(OPUS, ASTRA, 'xhigh'), {
-    trivial: pair(SONNET, SOL, 'medium'), rotina: pair(OPUS, ASTRA, 'medium'), complexa: pair(OPUS, ASTRA, 'xhigh'), critica: pair(OPUS, ASTRA, 'max'),
+  'muito-alto': preset(pair(OPUS, ASTRA, NEON, 'xhigh'), {
+    trivial: pair(SONNET, SOL, CARBON, 'medium'), rotina: pair(OPUS, ASTRA, NEON, 'medium'), complexa: pair(OPUS, ASTRA, NEON, 'xhigh'), critica: pair(OPUS, ASTRA, NEON, 'max'),
   }),
-  ultra: preset(pair(OPUS, ASTRA, 'max'), {
-    trivial: pair(SONNET, SOL, 'high'), rotina: pair(OPUS, ASTRA, 'high'), complexa: pair(OPUS, ASTRA, 'max'), critica: pair(OPUS, ASTRA, 'max'),
+  ultra: preset(pair(OPUS, ASTRA, NEON, 'max'), {
+    trivial: pair(SONNET, SOL, CARBON, 'high'), rotina: pair(OPUS, ASTRA, NEON, 'high'), complexa: pair(OPUS, ASTRA, NEON, 'max'), critica: pair(OPUS, ASTRA, NEON, 'max'),
   }),
 };
 
@@ -43,10 +49,12 @@ export const ECO_MAX_PARALLEL = 2;
 const rank = (models: readonly string[], s: { model: string; effort: Effort }) => models.indexOf(s.model) * EFFORTS.length + EFFORTS.indexOf(s.effort);
 export const claudeRank = (s: ClaudeSlot) => rank(CLAUDE_MODELS, s);
 export const codexRank = (s: CodexSlot) => rank(CODEX_MODELS, s);
+export const agyRank = (s: AgySlot) => rank(AGY_MODELS, s);
 
 /** O mais leve dos dois: o Eco nunca aumenta o que já estava configurado. */
 const lighterClaude = (a: ClaudeSlot, b: ClaudeSlot) => (claudeRank(a) <= claudeRank(b) ? a : b);
 const lighterCodex = (a: CodexSlot, b: CodexSlot) => (codexRank(a) <= codexRank(b) ? a : b);
+const lighterAgy = (a: AgySlot, b: AgySlot) => (agyRank(a) <= agyRank(b) ? a : b);
 
 /** Um degrau a menos de esforço, sem descer abaixo de "médio". */
 function stepDown<T extends { effort: Effort }>(s: T): T {
@@ -56,14 +64,17 @@ function stepDown<T extends { effort: Effort }>(s: T): T {
 
 function applyEco(p: Preset): Preset {
   const eco = PRESETS['ultra-baixo'].roster;
-  const light = (t: OrchTier) => ({ claude: lighterClaude(p.roster[t].claude, eco[t].claude), codex: lighterCodex(p.roster[t].codex, eco[t].codex) });
+  const light = (t: OrchTier) => ({
+    claude: lighterClaude(p.roster[t].claude, eco[t].claude), codex: lighterCodex(p.roster[t].codex, eco[t].codex), antigravity: lighterAgy(p.roster[t].antigravity, eco[t].antigravity),
+  });
   return {
     leadClaude: stepDown(p.leadClaude),
     leadCodex: stepDown(p.leadCodex),
+    leadAntigravity: stepDown(p.leadAntigravity),
     roster: {
       trivial: light('trivial'),
       rotina: light('rotina'),
-      complexa: { claude: stepDown(p.roster.complexa.claude), codex: stepDown(p.roster.complexa.codex) },
+      complexa: { claude: stepDown(p.roster.complexa.claude), codex: stepDown(p.roster.complexa.codex), antigravity: stepDown(p.roster.complexa.antigravity) },
       // Crítica fica intacta: é onde errar custa mais que os tokens economizados.
       critica: p.roster.critica,
     },
@@ -75,7 +86,7 @@ function applyEco(p: Preset): Preset {
  * Aplicar uma única vez sobre a configuração salva (o Eco não é idempotente).
  */
 export function resolveSpend(o: OrchestratorSettings): OrchestratorSettings {
-  const base: Preset = o.spend === 'alto' ? { leadClaude: o.leadClaude, leadCodex: o.leadCodex, roster: o.roster } : PRESETS[o.spend];
+  const base: Preset = o.spend === 'alto' ? { leadClaude: o.leadClaude, leadCodex: o.leadCodex, leadAntigravity: o.leadAntigravity, roster: o.roster } : PRESETS[o.spend];
   const p = o.eco ? applyEco(base) : base;
   return { ...o, ...p, maxParallel: o.eco ? Math.min(o.maxParallel, ECO_MAX_PARALLEL) : o.maxParallel };
 }

@@ -10,9 +10,11 @@ Todas as versões foram validadas no macOS (arm64). Windows e Linux passam a ser
 - **Lado a lado:** escolha de 1 a 3 agentes visíveis (padrão: Claude Code e Codex).
   - Chat com destino "Todos os abertos", e Debate/Debug colam em todos os agentes abertos.
   - Encaminhar com seletor de destino; tarefas com revisor escolhível; worktrees para o Antigravity; atalho ⌘/Ctrl+Shift+3.
-- **Uso dos planos:** card do Antigravity como "indisponível", porque os campos de `agy usage --json` não são documentados. O botão digita `/usage` no terminal.
-  - O limite semanal não se aplica ao Antigravity.
-  - O Dev Orchestrator continua só com Claude Code e Codex.
+- **Uso dos planos:** cota do Antigravity lida por `agy usage --json` (Gemini e Claude/GPT, semanal e 5 horas), com formato validado. O botão `/usage` continua.
+  - O limite semanal vale para o Antigravity (grupo de modelos mais gasto).
+- **Dev Orchestrator com o Antigravity:** orquestrador por agente personalizado (`--agent`) e worker pelo modo headless oficial (`agy -p`, edição só na pasta, terminal no sandbox).
+  - Nova coluna de workers do Antigravity, roster e níveis de gasto com modelos Gemini.
+  - Com o Antigravity no centro, os workers são pedidos ao DevFusion (`WorkerBroker`), porque o terminal dele é isolado (no Windows o Git Bash não abre nele). Testado com a CLI real no Windows.
 - **Banco:** migração 6 amplia os CHECKs de `agents` e `worktrees` sem apagar registros. O executor de migrações ganhou o procedimento seguro do SQLite para recriar tabelas.
 - **CI:** matriz com macOS Apple Silicon (`macos-latest`) e Intel (`macos-15-intel`), com E2E e app empacotado.
 

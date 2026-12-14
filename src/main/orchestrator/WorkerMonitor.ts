@@ -27,6 +27,7 @@ export interface WorkerMonitorDeps {
  * - Claude: arquivos `c-*.json` gravados pelos hooks oficiais (PreToolUse/PostToolUse do Agent,
  *   SubagentStart/SubagentStop).
  * - Codex: arquivos `codex-<ts>-<pid>.*` gravados pelo script do worker (`codex exec --json`).
+ * - Antigravity: arquivos `agy-<ts>-<pid>.*` gravados pelo script do worker (`agy -p --output-format stream-json`).
  */
 export class WorkerMonitor {
   private lead: OrchAgentId | null = null;
@@ -90,7 +91,7 @@ export class WorkerMonitor {
     try { names = readdirSync(this.deps.eventsDir).slice(0, MAX_FILES); } catch { /* pasta ainda não existe */ }
     // Subagentes rodam dentro do orquestrador: se ele encerrou, os que não terminaram foram interrompidos.
     const claude = this.claudeWorkers(names).map((w) => (this.lead === null && w.status === 'running' ? { ...w, status: 'stopped' as const } : w));
-    const workers = [...claude, ...this.codexWorkers(names)].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+    const workers = [...claude, ...this.codexWorkers(names), ...this.agyWorkers(names)].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
     return { lead: this.lead, workers };
   }
 
@@ -159,12 +160,73 @@ export class WorkerMonitor {
     try { return readFileSync(join(this.deps.eventsDir, `${id}.${ext}`), 'utf8'); } catch { return null; }
   }
 
+  // ------------------------------------------------------------------ Antigravity (script do worker)
+  private agyWorkers(names: string[]): WorkerInfo[] {
+    const ids = [...new Set(names.filter((n) => /^agy-\d+-\d+\.meta$/.test(n)).map((n) => n.slice(0, -'.meta'.length)))];
+    return ids.map((id) => this.agyInfo(id)).filter((w): w is WorkerInfo => w !== null);
+  }
+
+  /** Eventos do modo headless oficial: `init`, `step_update` (ferramentas e texto) e `result` (status, resposta, uso). */
+  private agyInfo(id: string): WorkerInfo | null {
+    const meta = this.read(id, 'meta');
+    if (!meta) return null;
+    const [tierS, model, effort] = meta.trim().split(/\s+/);
+    let activity: string | null = null; let text = ''; let result: Record<string, unknown> | null = null;
+    for (const line of (this.read(id, 'jsonl') ?? '').split('\n')) {
+      if (!line.trim()) continue;
+      let e: Record<string, unknown>;
+      try { e = JSON.parse(line) as Record<string, unknown>; } catch { continue; }
+      if (e['event'] === 'result') { result = (e['result'] ?? {}) as Record<string, unknown>; continue; }
+      if (e['event'] !== 'step_update') continue;
+      const st = (e['step_update'] ?? {}) as Record<string, unknown>;
+      if (st['step_type'] === 'tool') {
+        const info = (st['tool_info'] ?? {}) as Record<string, unknown>;
+        const params = (info['parameters'] ?? {}) as Record<string, unknown>;
+        const name = String(st['tool_name'] ?? info['name'] ?? 'ferramenta');
+        activity = name === 'run_command' && typeof params['CommandLine'] === 'string' ? `$ ${params['CommandLine']}`
+          : /write|replace|edit/.test(name) ? 'alterando arquivos' : name;
+      } else if (st['step_type'] === 'agent_response' && typeof st['text_delta'] === 'string') {
+        text += st['text_delta'];
+      }
+    }
+    const status0 = result ? String(result['status'] ?? '') : null;
+    const u = (result?.['usage'] ?? {}) as Record<string, unknown>;
+    const tokens = typeof u['input_tokens'] === 'number' && typeof u['output_tokens'] === 'number' ? { input: u['input_tokens'], output: u['output_tokens'] } : null;
+    const err = result?.['error'];
+    const error = status0 && status0 !== 'SUCCESS' ? `${status0}${err ? `: ${typeof err === 'string' ? err : JSON.stringify(err)}` : ''}` : null;
+    const response = typeof result?.['response'] === 'string' ? (result['response'] as string) : text;
+    return this.scriptWorker(id, 'antigravity', 'agy -p', tierS, model, effort, { finished: status0 === 'SUCCESS', activity, output: response, error, tokens });
+  }
+
+  /** Estado comum aos workers disparados por script (arquivos `.pid`, `.exit`, `.stopped`). */
+  private scriptWorker(id: string, provider: 'codex' | 'antigravity', name: string, tierS: string | undefined, model: string | undefined, effort: string | undefined,
+    r: { finished: boolean; activity: string | null; output: string | null; error: string | null; tokens: WorkerInfo['tokens'] }): WorkerInfo {
+    const startedAt = new Date(Number(id.split('-')[1]) * 1000).toISOString();
+    const dir = this.read(id, 'dir');
+    const exitRaw = this.read(id, 'exit');
+    const pid = Number(this.read(id, 'pid') ?? NaN);
+    const stopped = existsSync(join(this.deps.eventsDir, `${id}.stopped`));
+    let status: WorkerInfo['status'] = 'running';
+    let endedAt: string | null = null;
+    if (stopped) status = 'stopped';
+    else if (exitRaw !== null) status = Number(exitRaw.trim()) === 0 && r.finished ? 'completed' : 'failed';
+    else if (Number.isFinite(pid) && !this.alive(pid)) status = 'failed';
+    if (status !== 'running') {
+      const f = ['exit', 'stopped', 'jsonl'].map((x) => join(this.deps.eventsDir, `${id}.${x}`)).find((p) => existsSync(p));
+      try { endedAt = f ? statSync(f).mtime.toISOString() : null; } catch { endedAt = null; }
+    }
+    const errTail = status === 'failed' ? r.error || (this.read(id, 'err') ?? '').trim().slice(-1200) || (exitRaw === null ? 'O processo do worker terminou sem concluir.' : null) : null;
+    return {
+      id, provider, tier: tierOf(tierS), name, model: model ?? null, effort: (effort as Effort) ?? null,
+      task: clip(this.read(id, 'task') ?? '', 600), status, activity: r.activity, output: clip((errTail ?? '') || (r.output ?? '').trim()) || null,
+      startedAt, endedAt, tokens: r.tokens, cwd: dir ? this.deps.shorten(this.win ? dir.replace(/\//g, '\\') : dir) : null,
+    };
+  }
+
   private codexInfo(id: string): WorkerInfo | null {
     const meta = this.read(id, 'meta');
     if (!meta) return null;
     const [tierS, model, effort] = meta.trim().split(/\s+/);
-    const startedAt = new Date(Number(id.split('-')[1]) * 1000).toISOString();
-    const dir = this.read(id, 'dir');
     let activity: string | null = null; let lastMessage: string | null = null; let tokens: WorkerInfo['tokens'] = null; let finished = false; let error: string | null = null;
     for (const line of (this.read(id, 'jsonl') ?? '').split('\n')) {
       if (!line.trim()) continue;
@@ -185,29 +247,11 @@ export class WorkerMonitor {
         error = String(err['message'] ?? e['message'] ?? 'erro');
       }
     }
-    const exitRaw = this.read(id, 'exit');
-    const pid = Number(this.read(id, 'pid') ?? NaN);
-    const stopped = existsSync(join(this.deps.eventsDir, `${id}.stopped`));
-    let status: WorkerInfo['status'] = 'running';
-    let endedAt: string | null = null;
-    if (stopped) status = 'stopped';
-    else if (exitRaw !== null) status = Number(exitRaw.trim()) === 0 && finished ? 'completed' : 'failed';
-    else if (Number.isFinite(pid) && !this.alive(pid)) status = 'failed';
-    if (status !== 'running') {
-      const f = ['exit', 'stopped', 'jsonl'].map((x) => join(this.deps.eventsDir, `${id}.${x}`)).find((p) => existsSync(p));
-      try { endedAt = f ? statSync(f).mtime.toISOString() : null; } catch { endedAt = null; }
-    }
     const last = this.read(id, 'last');
-    // Em falha, o erro vem primeiro: evento de falha do Codex, fim do stderr ou processo que sumiu.
-    const errTail = status === 'failed' ? error || (this.read(id, 'err') ?? '').trim().slice(-1200) || (exitRaw === null ? 'O processo do worker terminou sem concluir.' : null) : null;
-    return {
-      id, provider: 'codex', tier: tierOf(tierS), name: 'codex exec', model: model ?? null, effort: (effort as Effort) ?? null,
-      task: clip(this.read(id, 'task') ?? '', 600), status, activity, output: clip((errTail ?? '') || (last ?? lastMessage ?? '').trim()) || null,
-      startedAt, endedAt, tokens, cwd: dir ? this.deps.shorten(this.win ? dir.replace(/\//g, '\\') : dir) : null,
-    };
+    return this.scriptWorker(id, 'codex', 'codex exec', tierS, model, effort, { finished, activity, output: last ?? lastMessage, error, tokens });
   }
 
-  /** Encerra um worker do Codex (grupo de processos). */
+  /** Encerra um worker do Codex ou do Antigravity (grupo de processos). */
   stopWorker(id: string): boolean {
     const pid = Number(this.read(id, 'pid') ?? NaN);
     if (!Number.isFinite(pid) || this.read(id, 'exit') !== null) return false;
@@ -220,17 +264,18 @@ export class WorkerMonitor {
     return true;
   }
 
-  /** Parar tudo: encerra todos os workers do Codex ainda vivos. Devolve quantos. */
-  stopAll(): number {
+  /** Parar tudo: encerra os workers por script ainda vivos (de um provedor ou de todos). Devolve quantos. */
+  stopAll(provider?: 'codex' | 'antigravity'): number {
     let names: string[] = [];
     try { names = readdirSync(this.deps.eventsDir); } catch { return 0; }
+    const re = provider === 'codex' ? /^codex-\d+-\d+\.pid$/ : provider === 'antigravity' ? /^agy-\d+-\d+\.pid$/ : /^(codex|agy)-\d+-\d+\.pid$/;
     let n = 0;
-    for (const f of names) if (/^codex-\d+-\d+\.pid$/.test(f) && this.stopWorker(f.slice(0, -4))) n++;
+    for (const f of names) if (re.test(f) && this.stopWorker(f.slice(0, -4))) n++;
     return n;
   }
 
-  /** Há worker do Codex vivo? (para o before-quit) */
-  hasRunning(): boolean { return this.snapshot().workers.some((w) => w.provider === 'codex' && w.status === 'running'); }
+  /** Há worker por script vivo (Codex ou Antigravity)? Para o before-quit e o limite semanal. */
+  hasRunning(): boolean { return this.snapshot().workers.some((w) => w.provider !== 'claude' && w.status === 'running'); }
 
   dispose(): void { this.stopWatching(); }
 }

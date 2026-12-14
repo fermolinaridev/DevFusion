@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { AGENT_IDS, AGENT_NAMES, type AgentId } from '@shared/agents';
 import { AGENT_SHORT, ORCH_AGENTS, type OrchAgentId } from '@shared/agentIds';
-import { EFFORT_LABEL, modelLabel } from '@shared/orchestrator';
+import { EFFORT_LABEL, leadSlot, modelLabel } from '@shared/orchestrator';
 import { useAgentStore } from '../../stores/agentStore';
 import { resolveSpend } from '@shared/spend';
 import { useAppStore } from '../../stores/appStore';
@@ -16,7 +16,7 @@ export function ModeBar() {
   const busy = AGENT_IDS.some((a) => sessions[a]?.status === 'running');
   const save = async (patch: Partial<typeof o>) => setError(await setSetting('orchestrator', { ...o, ...patch }));
   const resolved = resolveSpend(o);
-  const lead = (a: OrchAgentId) => (a === 'claude' ? resolved.leadClaude : resolved.leadCodex);
+  const lead = (a: OrchAgentId) => leadSlot(resolved, a);
   const visible = useAppStore((s) => s.settings.visibleAgents);
   const toggleVisible = async (a: AgentId) => {
     const next = visible.includes(a) ? visible.filter((x) => x !== a) : AGENT_IDS.filter((x) => x === a || visible.includes(x));
@@ -48,7 +48,6 @@ export function ModeBar() {
       )}
       {o.enabled && (
         <>
-          <span className="text-muted" title="O papel de orquestrador e os workers foram validados só com Claude Code e Codex.">Antigravity fica fora deste modo.</span>
           <label htmlFor="orch-lead" className="ml-2 text-muted">Orquestrador</label>
           <select id="orch-lead" value={o.lead} disabled={busy} title={lockTitle} onChange={(e) => void save({ lead: e.target.value as OrchAgentId })}
             className="rounded border border-border bg-bg px-1 py-0.5" data-testid="orchestrator-lead">

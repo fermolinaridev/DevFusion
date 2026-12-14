@@ -98,13 +98,19 @@ export function App() {
                       <ModeBar />
                       <div className="min-h-0 flex-1">
                         {orchestratorMode ? (
-                          // Dev Orchestrator: workers do Claude | orquestrador (CLI oficial) | workers do Codex.
+                          // Dev Orchestrator: workers do Claude | orquestrador (CLI oficial) | workers do Codex e do Antigravity.
                           <Group key="orchestrator" orientation="horizontal">
                             <Panel id="col-workers-claude" defaultSize="25%" minSize="15%"><WorkersColumn provider="claude" /></Panel>
                             <Separator className="w-px" />
                             <Panel id="col-orchestrator" defaultSize="50%" minSize="25%"><AgentPane key={orch.lead} agent={orch.lead} orchestrator /></Panel>
                             <Separator className="w-px" />
-                            <Panel id="col-workers-codex" defaultSize="25%" minSize="15%"><WorkersColumn provider="codex" /></Panel>
+                            <Panel id="col-workers-right" defaultSize="25%" minSize="15%">
+                              <Group orientation="vertical">
+                                <Panel id="col-workers-codex" defaultSize="50%" minSize="15%"><WorkersColumn provider="codex" /></Panel>
+                                <Separator className="h-px" />
+                                <Panel id="col-workers-antigravity" defaultSize="50%" minSize="15%"><WorkersColumn provider="antigravity" /></Panel>
+                              </Group>
+                            </Panel>
                           </Group>
                         ) : (
                           // Lado a lado: só os agentes escolhidos (1 a 3), em colunas iguais.

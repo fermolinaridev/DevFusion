@@ -6,7 +6,7 @@ import { useDoctorStore } from '../../stores/doctorStore';
 import { InstallDialog } from '../system-doctor/InstallDialog';
 import { RemoteFields } from '../remote/RemoteFields';
 import { Button } from '../ui/Modal';
-import { CLAUDE_MODELS, CODEX_MODELS, EFFORTS, EFFORT_LABEL, ORCH_TIERS, TIER_HINT, TIER_LABEL, modelLabel, type OrchestratorSettings } from '@shared/orchestrator';
+import { AGY_MODELS, CLAUDE_MODELS, CODEX_MODELS, EFFORTS, EFFORT_LABEL, ORCH_TIERS, TIER_HINT, TIER_LABEL, modelLabel, type OrchestratorSettings } from '@shared/orchestrator';
 
 const THEMES: Array<{ value: Settings['theme']; label: string }> = [
   { value: 'dark', label: 'Escuro' },
@@ -148,10 +148,11 @@ function OrchestratorFields() {
   return (
     <fieldset className="flex flex-col gap-2" data-testid="orchestrator-settings">
       <legend className="mb-1 text-muted">Dev Orchestrator</legend>
-      <p className="text-xs text-muted">Um agente oficial (Claude Code ou Codex) faz o papel de gerente do projeto e dispara workers com o modelo e o esforço da classe de cada tarefa. O DevFusion só inicia as CLIs com flags oficiais e mostra os workers; aprovações continuam com você. Workers gastam a cota do seu plano. Vale para a próxima vez que o orquestrador iniciar.</p>
+      <p className="text-xs text-muted">Um agente oficial (Claude Code, Codex ou Google Antigravity) faz o papel de gerente do projeto e dispara workers com o modelo e o esforço da classe de cada tarefa. O DevFusion só inicia as CLIs com flags oficiais e mostra os workers; aprovações continuam com você. Workers gastam a cota do seu plano. Vale para a próxima vez que o orquestrador iniciar.</p>
       <p className="text-xs text-muted">Os modelos abaixo valem no nível de gasto <strong>Alto</strong>. Os outros níveis (barra acima dos agentes) usam modelos prontos, e o Eco reduz qualquer um deles.</p>
-      <div className="grid grid-cols-[auto_1fr_1fr] items-center gap-x-2 gap-y-1 text-xs">
-        <span className="text-muted">Orquestrador</span><span className="text-muted">Claude Code</span><span className="text-muted">Codex</span>
+      <p className="text-xs text-muted">Antigravity: o esforço vale até onde o modelo aceita (Carbon e Claude vão até "alto"). Claude dentro do Antigravity usa a cota do Google, não a do Claude Code.</p>
+      <div className="grid grid-cols-[auto_1fr_1fr_1fr] items-center gap-x-2 gap-y-1 text-xs">
+        <span className="text-muted">Orquestrador</span><span className="text-muted">Claude Code</span><span className="text-muted">Codex</span><span className="text-muted">Antigravity</span>
         <span>modelo · esforço</span>
         <span className="flex gap-1">
           <select className={sel} value={o.leadClaude.model} aria-label="Modelo do orquestrador Claude" data-testid="orch-lead-claude-model" onChange={(e) => void save({ ...o, leadClaude: { ...o.leadClaude, model: e.target.value as never } })}>{models(CLAUDE_MODELS)}</select>
@@ -161,7 +162,11 @@ function OrchestratorFields() {
           <select className={sel} value={o.leadCodex.model} aria-label="Modelo do orquestrador Codex" data-testid="orch-lead-codex-model" onChange={(e) => void save({ ...o, leadCodex: { ...o.leadCodex, model: e.target.value as never } })}>{models(CODEX_MODELS)}</select>
           <select className={sel} value={o.leadCodex.effort} aria-label="Esforço do orquestrador Codex" onChange={(e) => void save({ ...o, leadCodex: { ...o.leadCodex, effort: e.target.value as never } })}>{efforts}</select>
         </span>
-        <span className="col-span-3 mt-1 text-muted">Workers por classe de tarefa</span>
+        <span className="flex gap-1">
+          <select className={sel} value={o.leadAntigravity.model} aria-label="Modelo do orquestrador Antigravity" data-testid="orch-lead-antigravity-model" onChange={(e) => void save({ ...o, leadAntigravity: { ...o.leadAntigravity, model: e.target.value as never } })}>{models(AGY_MODELS)}</select>
+          <select className={sel} value={o.leadAntigravity.effort} aria-label="Esforço do orquestrador Antigravity" onChange={(e) => void save({ ...o, leadAntigravity: { ...o.leadAntigravity, effort: e.target.value as never } })}>{efforts}</select>
+        </span>
+        <span className="col-span-4 mt-1 text-muted">Workers por classe de tarefa</span>
         {ORCH_TIERS.map((t) => (
           <div key={t} className="contents" data-testid={`orch-tier-${t}`}>
             <span title={TIER_HINT[t]}>{TIER_LABEL[t]}</span>
@@ -173,11 +178,15 @@ function OrchestratorFields() {
               <select className={sel} value={o.roster[t].codex.model} aria-label={`Modelo Codex (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], codex: { ...o.roster[t].codex, model: e.target.value } } } as never })}>{models(CODEX_MODELS)}</select>
               <select className={sel} value={o.roster[t].codex.effort} aria-label={`Esforço Codex (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], codex: { ...o.roster[t].codex, effort: e.target.value } } } as never })}>{efforts}</select>
             </span>
+            <span className="flex gap-1">
+              <select className={sel} value={o.roster[t].antigravity.model} aria-label={`Modelo Antigravity (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], antigravity: { ...o.roster[t].antigravity, model: e.target.value } } } as never })}>{models(AGY_MODELS)}</select>
+              <select className={sel} value={o.roster[t].antigravity.effort} aria-label={`Esforço Antigravity (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], antigravity: { ...o.roster[t].antigravity, effort: e.target.value } } } as never })}>{efforts}</select>
+            </span>
           </div>
         ))}
       </div>
       <label className="flex items-center gap-2 text-xs">
-        Workers do Codex ao mesmo tempo
+        Workers ao mesmo tempo (por provedor)
         <input type="number" min={1} max={6} value={o.maxParallel} className="w-14 rounded border border-border bg-bg px-1 py-0.5" data-testid="orch-max-parallel"
           onChange={(e) => { const n = Number(e.target.value); if (Number.isInteger(n) && n >= 1 && n <= 6) void save({ ...o, maxParallel: n }); }} />
       </label>

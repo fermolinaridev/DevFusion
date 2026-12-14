@@ -60,7 +60,6 @@ export function BudgetBar() {
       {b.enabled && state?.enabled && (
         <>
           {QUOTA_PROVIDERS.map((a) => <Meter key={a} agent={a} state={state} />)}
-          <span className="shrink-0 text-muted" data-testid="budget-antigravity-note" title="O Google não documenta os campos de `agy usage --json`. Veja a cota com /usage no terminal do Antigravity.">Antigravity: sem leitura oficial, fora do limite</span>
           <button className="rounded border border-border px-2 py-0.5 hover:bg-surface-2" onClick={() => void restart()} title="Começa a contar de novo a partir do uso atual" data-testid="budget-restart">Recomeçar</button>
         </>
       )}

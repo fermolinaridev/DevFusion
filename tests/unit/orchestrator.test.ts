@@ -33,7 +33,7 @@ describe('Dev Orchestrator no Windows (gerado, sem executar)', () => {
   it('hooks e script usam barras normais, PID do Windows e taskkill', () => {
     const s = codexWorkerScript(win());
     expect(s).toContain("EV='C:/Users/D'\\''Ávila/ev'");
-    expect(s).toContain("CODEX='C:/npm/codex.exe'");
+    expect(s).toContain("BIN='C:/npm/codex.exe'");
     expect(s).toContain('/proc/$pid/winpid');
     expect(s).toContain('taskkill /PID "$wpid" /T /F');
     expect(s).toContain('export MSYS_NO_PATHCONV=1');

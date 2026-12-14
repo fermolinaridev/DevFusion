@@ -43,5 +43,6 @@ Pedido do usuário (2026-11-25): liberar uma parte da cota semanal e parar ao ch
 - Teste real (2026-11-25, Windows 11): statusline do Claude entregou o uso semanal; o Codex foi lido pelo App Server; com o número simulado no limite, a sessão real do Claude foi encerrada, a do Codex continuou e um novo início foi recusado.
 
 ## Google Antigravity
-- `agy usage --json` existe (CLI v1.5.22+), mas a documentação oficial não define os campos. O DevFusion não interpreta números sem formato oficial: o card do Antigravity aparece como "indisponível", com um botão que digita `/usage` no terminal do agente (o envio é seu).
-- O limite de gasto semanal vale só para Claude e Codex (`QUOTA_PROVIDERS`). O Antigravity nunca é parado nem bloqueado por ele.
+- Fonte: `agy usage --json` (CLI oficial, só leitura, não gasta cota). Formato conferido com a CLI 1.5.30 e validado pelo app; se mudar, o card mostra "indisponível".
+- Uma barra por grupo de modelos (Gemini, Claude/GPT) e janela (semanal, 5 horas). Uso = 100% − restante.
+- O limite de gasto semanal vale também para o Antigravity (`QUOTA_PROVIDERS`). Conta o grupo mais gasto. Ao atingir, encerra a sessão e os workers do Antigravity e bloqueia novos (`orchestrator/agy.blocked`).

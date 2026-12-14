@@ -9,7 +9,7 @@ import type { InstallMethod } from '@shared/doctor';
 import { IPC, IPC_EVENTS, type IpcEvent } from '@shared/ipcChannels';
 import type { AppInfo, IpcHandlers } from '@shared/ipcContracts';
 import type { Settings } from '@shared/settings';
-import { AGENT_NAMES } from '@shared/agentIds';
+import { AGENT_NAMES, AGENT_SHORT } from '@shared/agentIds';
 import { AgentService } from './agents/AgentService';
 import { ApprovalRepository } from './database/repositories/ApprovalRepository';
 import { MessageRepository } from './database/repositories/MessageRepository';
@@ -27,6 +27,7 @@ import { Notifier } from './system/Notifier';
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { ClaudeStatuslineBridge } from './usage/ClaudeStatuslineBridge';
 import { readCodexUsage } from './usage/CodexUsageReader';
+import { readAntigravityUsage } from './usage/AntigravityUsageReader';
 import { UsageService } from './usage/UsageService';
 import { migrate, openDatabase, quarantineDatabase, sqliteVersion, type Db } from './database/Database';
 import { AuditLogRepository } from './database/repositories/AuditLogRepository';
@@ -45,9 +46,11 @@ import { DOC_URLS, INSTALL_CATALOG } from './system/InstallCatalog';
 import { PlatformDetector } from './system/PlatformDetector';
 import { probePty } from './terminal/ptyProbe';
 import { aiMemoryRunCommand, aiMemorySupports } from './agents/aiMemory';
-import { claudeLeadArgs, codexLeadArgs, orchestratorPaths, prepareOrchestrator } from './orchestrator/DevOrchestrator';
+import { leadArgs, orchestratorPaths, prepareOrchestrator } from './orchestrator/DevOrchestrator';
 import { WorkerMonitor } from './orchestrator/WorkerMonitor';
+import { WorkerBroker } from './orchestrator/WorkerBroker';
 import { resolveSpend } from '@shared/spend';
+import { leadSlot } from '@shared/orchestrator';
 import { WeeklyBudget } from './usage/WeeklyBudget';
 import { UpdateChecker } from './updates/UpdateChecker';
 import { configureExternalOpen, openExternalUrl, openLocalPath } from './system/externalOpen';
@@ -81,6 +84,7 @@ if (!app.requestSingleInstanceLock()) {
   let agents: AgentService | null = null;
   let usage: UsageService | null = null;
   let workerMonitor: WorkerMonitor | null = null;
+  let workerBroker: WorkerBroker | null = null;
   let remoteHub: RemoteHub | null = null;
   /** Janelas que controlam outra máquina (webContents.id → rota pela rede). */
   const remoteWindows = new Map<number, RemoteWindowRoute & { serverId: string }>();
@@ -192,10 +196,18 @@ if (!app.requestSingleInstanceLock()) {
     const orchPaths = orchestratorPaths(userData);
     const workers = new WorkerMonitor({ eventsDir: orchPaths.eventsDir, emit: (s) => send(IPC_EVENTS.workers, s), shorten: (p) => detector.shortenHome(p), log });
     workerMonitor = workers;
+    // Antigravity no centro: os pedidos de worker chegam por arquivo e o DevFusion roda os scripts (ver WorkerBroker).
+    const broker = new WorkerBroker({
+      requestsDir: orchPaths.requestsDir,
+      shPath: () => detector.locateSh(settings.getAll().cliPaths.git),
+      scripts: { codex: orchPaths.scriptPath, antigravity: orchPaths.agyScriptPath },
+      env: () => detector.childEnv(),
+      log,
+    });
+    workerBroker = broker;
     const agentService = new AgentService({
       extraAgentArgs: { claude: () => claudeUsage.settingsArgs() },
       orchestratorArgs: (agent, cwd) => {
-        if (agent === 'antigravity') throw new Error('O papel de orquestrador está disponível só para Claude Code e Codex.');
         const s = settings.getAll();
         const shPath = detector.locateSh(s.cliPaths.git);
         if (!shPath) throw new Error('O Dev Orchestrator precisa do Git for Windows (Git Bash). Instale o Git pelo System Doctor e tente de novo.');
@@ -204,18 +216,22 @@ if (!app.requestSingleInstanceLock()) {
           settings: orch, ...orchPaths, workspacePath: cwd, shPath,
           weeklyBudgetPercent: s.weeklyBudget.enabled ? s.weeklyBudget.percent : null,
           codexPath: detector.locate('codex', s.cliPaths.codex).found?.path ?? null,
-          aiMemoryPath: s.aiMemory.runAgents ? detector.locate('ai-memory').found?.path ?? null : null,
+          agyPath: detector.locate('agy', s.cliPaths.antigravity).found?.path ?? null,
+          // O ai-memory só tem harness para Claude e Codex: com o Antigravity no centro, fica de fora.
+          aiMemoryPath: s.aiMemory.runAgents && aiMemorySupports(agent) ? detector.locate('ai-memory').found?.path ?? null : null,
         };
         prepareOrchestrator(ctx);
-        syncCodexBlock();
+        syncWorkerBlocks();
         workers.begin(agent, orch);
-        const lead = agent === 'claude' ? orch.leadClaude : orch.leadCodex;
+        if (agent === 'antigravity') broker.begin(); else broker.end();
+        const lead = leadSlot(orch, agent);
         audit.record('orchestrator.start', agent, { model: lead.model, effort: lead.effort, spend: orch.spend, eco: orch.eco, aiMemory: Boolean(ctx.aiMemoryPath) });
-        log.info('Orquestrador iniciando', { lead: agent, model: lead.model, effort: lead.effort, spend: orch.spend, eco: orch.eco, codexWorkers: Boolean(ctx.codexPath), aiMemory: Boolean(ctx.aiMemoryPath) });
-        return agent === 'claude' ? claudeLeadArgs(ctx, claudeUsage.statusLineSetting()) : codexLeadArgs(ctx);
+        log.info('Orquestrador iniciando', { lead: agent, model: lead.model, effort: lead.effort, spend: orch.spend, eco: orch.eco, codexWorkers: Boolean(ctx.codexPath), agyWorkers: Boolean(ctx.agyPath), aiMemory: Boolean(ctx.aiMemoryPath) });
+        return leadArgs(ctx, agent, agent === 'claude' ? claudeUsage.statusLineSetting() : null);
       },
       onOrchestratorExit: (agent) => {
         const stopped = workers.stopAll();
+        broker.end();
         workers.end();
         log.info('Orquestrador encerrado', { lead: agent, workersEncerrados: stopped });
       },
@@ -254,40 +270,43 @@ if (!app.requestSingleInstanceLock()) {
     const budget: WeeklyBudget = new WeeklyBudget({
       file: join(userData, 'usage', 'weekly-budget.json'),
       settings: () => settings.getAll().weeklyBudget,
-      emit: (s) => { syncCodexBlock(); send(IPC_EVENTS.budget, s); },
+      emit: (s) => { syncWorkerBlocks(); send(IPC_EVENTS.budget, s); },
       onStop: (agent, reason, s) => {
         const spent = s.providers[agent].spent;
         audit.record('budget.stop', agent, { reason, spent, percent: s.percent });
         log.info('Limite semanal: encerrando agente', { agent, reason, spent, percent: s.percent });
-        if (agent === 'codex') workers.stopAll();
+        if (agent !== 'claude') workers.stopAll(agent);
         // Login em andamento não gasta cota: só sessões de agente são encerradas.
         const session = agentService.list().find((a) => a.agent === agent);
         if (session?.status === 'running' && session.kind === 'agent') void agentService.stop(agent).catch((e) => log.error('Limite semanal: falha ao encerrar', e));
-        notifier.notify('usageHigh', `${agent === 'claude' ? 'Claude Code' : 'Codex'} parado pelo limite semanal`, `Usou ${spent}% dos ${s.percent}% que você liberou.`);
+        notifier.notify('usageHigh', `${AGENT_NAMES[agent]} parado pelo limite semanal`, `Usou ${spent}% dos ${s.percent}% que você liberou.`);
       },
     });
-    /** O script do worker do Codex consulta este arquivo: cobre workers disparados com o Claude como líder. */
-    function syncCodexBlock(): void {
-      try {
-        if (budget.blocked('codex')) { mkdirSync(dirname(orchPaths.codexBlockPath), { recursive: true }); writeFileSync(orchPaths.codexBlockPath, ''); }
-        else rmSync(orchPaths.codexBlockPath, { force: true });
-      } catch (e) { log.error('Limite semanal: falha ao atualizar o bloqueio do Codex', e); }
+    /** Os scripts dos workers consultam estes arquivos: cobrem workers disparados por qualquer orquestrador. */
+    function syncWorkerBlocks(): void {
+      for (const [agent, path] of [['codex', orchPaths.codexBlockPath], ['antigravity', orchPaths.agyBlockPath]] as const) {
+        try {
+          if (budget.blocked(agent)) { mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, ''); }
+          else rmSync(path, { force: true });
+        } catch (e) { log.error(`Limite semanal: falha ao atualizar o bloqueio do ${AGENT_NAMES[agent]}`, e); }
+      }
     }
     const usageService = new UsageService({
       readCodex: () => readCodexUsage({ codexPath: () => detector.locate('codex', settings.getAll().cliPaths.codex).found?.path ?? null, env: () => detector.childEnv() }),
+      readAntigravity: () => readAntigravityUsage({ agyPath: () => detector.locate('agy', settings.getAll().cliPaths.antigravity).found?.path ?? null, env: () => detector.childEnv() }),
       claude: claudeUsage,
       emit: (report) => {
         send(IPC_EVENTS.usage, report);
         budget.observe(report);
-        for (const u of [report.claude, report.codex]) for (const w of u.windows) {
-          if (u.status === 'ok' && w.usedPercent >= 90) notifier.notify('usageHigh', `${u.provider === 'claude' ? 'Claude' : 'Codex'}: ${w.usedPercent}% da janela ${w.label}`, w.resetsAt ? `Reinicia em ${new Date(w.resetsAt).toLocaleString()}.` : 'Reinício não informado.', `usage:${u.provider}:${w.windowMinutes}:${w.resetsAt}`);
+        for (const u of [report.claude, report.codex, report.antigravity]) for (const w of u.windows) {
+          if (u.status === 'ok' && w.usedPercent >= 90) notifier.notify('usageHigh', `${AGENT_SHORT[u.provider]}: ${w.usedPercent}% da janela ${w.label}`, w.resetsAt ? `Reinicia em ${new Date(w.resetsAt).toLocaleString()}.` : 'Reinício não informado.', `usage:${u.provider}:${w.windowMinutes}:${w.resetsAt}`);
         }
       },
     });
     usage = usageService;
     // Com o limite ligado e o Codex trabalhando, a leitura de 5 min seria lenta demais para parar a tempo.
     setInterval(() => {
-      if (settings.getAll().weeklyBudget.enabled && (agentService.isRunning('codex') || workers.hasRunning())) void usageService.refresh().catch(() => undefined);
+      if (settings.getAll().weeklyBudget.enabled && (agentService.isRunning('codex') || agentService.isRunning('antigravity') || workers.hasRunning())) void usageService.refresh().catch(() => undefined);
     }, 30_000).unref();
 
     const gitPath = () => detector.locate('git', settings.getAll().cliPaths.git).found?.path ?? null;
@@ -769,7 +788,7 @@ if (!app.requestSingleInstanceLock()) {
     workerMonitor?.stopAll();
     void Promise.allSettled([agents.stopAll(), remoteHub?.stop()]).finally(() => app.quit());
   });
-  app.on('will-quit', () => { void remoteHub?.stop(); usage?.stop(); workerMonitor?.dispose(); try { db?.close(); } catch { /* já fechado */ } });
+  app.on('will-quit', () => { void remoteHub?.stop(); usage?.stop(); workerMonitor?.dispose(); workerBroker?.end(); try { db?.close(); } catch { /* já fechado */ } });
 }
 
 /** Confirmação final da instalação em diálogo nativo do main (não pode ser forjada pelo renderer). */

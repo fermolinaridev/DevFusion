@@ -181,7 +181,7 @@ export interface PhoneAgent {
 }
 export interface PhoneWorker {
   id: string;
-  provider: 'claude' | 'codex';
+  provider: import('./agentIds').AgentId;
   tier: string | null;
   name: string;
   model: string | null;
@@ -207,7 +207,7 @@ export interface PhoneState {
   machine: string;
   workspace: string | null;
   agents: PhoneAgent[];
-  lead: 'claude' | 'codex' | null;
+  lead: import('./agentIds').AgentId | null;
   workers: PhoneWorker[];
   tasks: PhoneTask[];
   usage: import('./usage').UsageReport;
