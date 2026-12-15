@@ -224,6 +224,7 @@ describe.skipIf(process.platform === 'win32')('Antigravity no AgentService (PTY 
     make();
     await svc.start('antigravity', 'agent', 80, 24, 'cli-default', { path: wt, id: '00000000-0000-4000-8000-000000000001', name: 'wt um' });
     expect(last('antigravity').location).toEqual({ kind: 'worktree', id: '00000000-0000-4000-8000-000000000001', name: 'wt um' });
+    await vi.waitFor(() => expect(out['antigravity']).toContain('antigravity falso'));
     svc.terminals.write('antigravity', 'env\r');
     await vi.waitFor(() => expect(out['antigravity']).toContain(`cwd=${realpathSync(wt)}`));
   });

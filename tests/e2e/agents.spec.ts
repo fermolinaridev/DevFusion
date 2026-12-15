@@ -52,7 +52,9 @@ test('dois agentes em terminais independentes, Parar tudo e nenhum órfão ao sa
   await page.keyboard.press('Enter');
   await expect(termText(page, 'claude')).toContainText('keys= term=xterm-256color');
 
-  const before = await page.evaluate(async () => (await window.devfusion.agents.list()).ok ? (await window.devfusion.agents.list() as { ok: true; data: Array<{ pid: number | null }> }).data.map((a) => a.pid) : []);
+  // A lista traz os três agentes; o Antigravity não foi iniciado (pid nulo).
+  const before = await page.evaluate(async () => (await window.devfusion.agents.list()).ok ? (await window.devfusion.agents.list() as { ok: true; data: Array<{ agent: string; pid: number | null }> }).data.filter((a) => a.agent !== 'antigravity').map((a) => a.pid) : []);
+  expect(before).toHaveLength(2);
   expect(before.every((p) => typeof p === 'number')).toBe(true);
 
   // Codex falso ignora Ctrl+C e SIGTERM: Parar tudo precisa escalar até SIGKILL.

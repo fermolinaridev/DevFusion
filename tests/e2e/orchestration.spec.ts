@@ -46,7 +46,7 @@ test('chat cola no terminal sem enviar; Enter do usuário envia; histórico pers
   let { app, page } = await launch(dir, { toolDir: tools.dir });
   await setup(page, app);
   await page.getByTestId('chat-input').fill('planejem o login');
-  await page.getByTestId('chat-target').selectOption('both');
+  await page.getByTestId('chat-target').selectOption('all'); // todos os abertos
   await page.getByTestId('chat-send').click();
   await expect(page.getByTestId('chat-feedback')).toContainText('Revise e pressione Enter');
   await expect(term(page, 'claude')).toContainText('planejem o login');

@@ -27,7 +27,8 @@ async function startBoth(page: import('@playwright/test').Page, app: import('@pl
   await page.getByTestId('start-codex').click();
   await expect(page.locator('[data-testid="terminal-claude"] .xterm-rows')).toContainText('claude falso');
   await expect(page.locator('[data-testid="terminal-codex"] .xterm-rows')).toContainText('codex falso');
-  return (await page.evaluate(async () => (await window.devfusion.agents.list()).ok ? (await window.devfusion.agents.list() as { ok: true; data: Array<{ pid: number }> }).data.map((a) => a.pid) : [])) as number[];
+  // Só os agentes iniciados: o Antigravity aparece na lista sem processo (pid nulo).
+  return (await page.evaluate(async () => (await window.devfusion.agents.list()).ok ? (await window.devfusion.agents.list() as { ok: true; data: Array<{ pid: number | null }> }).data.map((a) => a.pid).filter((p) => p !== null) : [])) as number[];
 }
 
 test('renderer que cai é recarregado; agentes continuam vivos e terminais reanexados', async () => {

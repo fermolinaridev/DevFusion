@@ -191,17 +191,17 @@ describe('Antigravity como orquestrador', () => {
   });
 });
 
-/** agy falso: registra argv e cwd, emite NDJSON como `agy -p --output-format stream-json`. */
+/** agy falso: registra argv e cwd, emite NDJSON como `agy -p --output-format stream-json` (printf: o `echo` do sh interpreta `\n`). */
 const FAKE_AGY = `#!/bin/sh
 printf '%s\\n' "$@" > "$ARGV_LOG"
 pwd > "$CWD_LOG"
 prompt=""
 while [ $# -gt 0 ]; do case "$1" in -p) prompt=$2; shift 2 ;; *) shift ;; esac; done
-echo '{"event":"init","conversation_id":"c1","init":{"cwd":"x","tools":["run_command"],"permission_mode":"proceed-in-sandbox"}}'
-echo '{"event":"step_update","step_update":{"conversation_id":"c1","step_index":1,"state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"npm test"}}}}'
-case "$prompt" in *falhar*) echo '{"event":"result","result":{"conversation_id":"c1","status":"ERROR","error":"modelo recusou","response":"","duration_seconds":1,"num_turns":1}}'; exit 0 ;; esac
-echo '{"event":"step_update","step_update":{"conversation_id":"c1","step_index":2,"state":"DONE","step_type":"agent_response","text_delta":"feito"}}'
-echo '{"event":"result","result":{"conversation_id":"c1","status":"SUCCESS","response":"feito\\n","duration_seconds":1,"num_turns":1,"usage":{"input_tokens":20,"output_tokens":7,"thinking_tokens":1,"cache_read_tokens":0,"total_tokens":27}}}'
+printf '%s\\n' '{"event":"init","conversation_id":"c1","init":{"cwd":"x","tools":["run_command"],"permission_mode":"proceed-in-sandbox"}}'
+printf '%s\\n' '{"event":"step_update","step_update":{"conversation_id":"c1","step_index":1,"state":"DONE","step_type":"tool","tool_name":"run_command","tool_info":{"name":"run_command","parameters":{"CommandLine":"npm test"}}}}'
+case "$prompt" in *falhar*) printf '%s\\n' '{"event":"result","result":{"conversation_id":"c1","status":"ERROR","error":"modelo recusou","response":"","duration_seconds":1,"num_turns":1}}'; exit 0 ;; esac
+printf '%s\\n' '{"event":"step_update","step_update":{"conversation_id":"c1","step_index":2,"state":"DONE","step_type":"agent_response","text_delta":"feito"}}'
+printf '%s\\n' '{"event":"result","result":{"conversation_id":"c1","status":"SUCCESS","response":"feito\\n","duration_seconds":1,"num_turns":1,"usage":{"input_tokens":20,"output_tokens":7,"thinking_tokens":1,"cache_read_tokens":0,"total_tokens":27}}}'
 `;
 
 describe('Antigravity como worker (script real com CLI falsa)', { timeout: 40_000 }, () => {

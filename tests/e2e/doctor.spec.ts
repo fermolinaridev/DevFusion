@@ -39,7 +39,7 @@ test('ambos os agentes prontos: modo completo', async () => {
   tools.add('git', SPECS.git()); tools.add('claude', SPECS.claude(true)); tools.add('codex', SPECS.codex(true));
   const { app, page } = await launch(dir, { toolDir: tools.dir });
   await expect(page.getByTestId('onboarding-continue')).toHaveText('Continuar');
-  await expect(page.getByTestId('onboarding-summary')).toHaveText('Os dois agentes estão prontos.');
+  await expect(page.getByTestId('onboarding-summary')).toHaveText('Prontos: Claude Code, Codex.');
   await passOnboarding(page);
   await expect(page.getByTestId('agents-summary')).toHaveText('Agentes: 2 de 3 prontos');
   await expect(page.getByTestId('agent-status-claude')).toHaveText('pronto · sessão não iniciada');
