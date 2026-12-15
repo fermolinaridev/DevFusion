@@ -314,7 +314,7 @@ describe('persistência e retrocompatibilidade', () => {
       expect(db.prepare("SELECT name FROM sqlite_master WHERE name = 'idx_worktrees_workspace'").get()).toBeTruthy();
       db.close();
     } finally { rmSync(dir, { recursive: true, force: true }); }
-  });
+  }, 30_000); // runner Windows: gravações do SQLite em disco são lentas (passou de 5 s no CI)
 
   it('antes da primeira leitura, o uso fica "consultando", sem números; o limite semanal conta o Antigravity', () => {
     expect(ANTIGRAVITY_USAGE).toMatchObject({ provider: 'antigravity', status: 'no-data', windows: [], plan: null, updatedAt: null });
