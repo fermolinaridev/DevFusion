@@ -144,6 +144,9 @@ describe('Antigravity no Dev Orchestrator: configuração', () => {
     for (const t of Object.values(old.roster)) delete t['antigravity'];
     expect(OrchestratorSettingsSchema.parse(old)).toEqual(DEFAULT_ORCHESTRATOR);
     expect(SETTINGS_SCHEMA.orchestrator.parse({ ...DEFAULT_SETTINGS.orchestrator, lead: 'antigravity' }).lead).toBe('antigravity');
+    // Quatro telas é opcional; configurações antigas abrem com três.
+    expect(DEFAULT_ORCHESTRATOR.fourColumns).toBe(false);
+    expect(SETTINGS_SCHEMA.orchestrator.parse({ ...DEFAULT_SETTINGS.orchestrator, fourColumns: true }).fourColumns).toBe(true);
   });
 
   it('níveis de gasto e Eco também valem para o Antigravity', () => {

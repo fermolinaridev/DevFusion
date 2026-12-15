@@ -58,6 +58,15 @@ test('Antigravity na interface: agentes visíveis (1 a 3), Dev Orchestrator, uso
   await expect(page.getByTestId('orchestrator-pane')).toContainText('Orquestrador · Google Antigravity');
   await expect(page.getByTestId('orchestrator-model')).toContainText('Gemini 4 Neon');
   await expect(page.getByTestId('workers-claude')).toContainText('workers do Claude ficam desligados');
+  // Quatro telas: Claude | orquestrador | Codex | Antigravity, lado a lado.
+  await page.getByTestId('orch-columns-4').click();
+  await expect(page.getByTestId('orch-columns-4')).toHaveAttribute('aria-checked', 'true');
+  const cols = await Promise.all(['workers-claude', 'orchestrator-pane', 'workers-codex', 'workers-antigravity'].map(async (id) => (await page.getByTestId(id).boundingBox())!));
+  for (let i = 1; i < cols.length; i++) expect(cols[i - 1]!.x).toBeLessThan(cols[i]!.x);
+  expect(Math.abs(cols[2]!.y - cols[3]!.y)).toBeLessThan(2);
+  await page.getByTestId('orch-columns-3').click();
+  // Três telas: Codex e Antigravity dividem a coluna da direita.
+  await expect.poll(async () => (await page.getByTestId('workers-antigravity').boundingBox())!.y).toBeGreaterThan((await page.getByTestId('workers-codex').boundingBox())!.y);
   await page.getByTestId('orchestrator-lead').selectOption('claude');
   await page.getByTestId('mode-direct').click();
 

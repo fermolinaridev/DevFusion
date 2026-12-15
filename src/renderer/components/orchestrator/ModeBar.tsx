@@ -53,6 +53,11 @@ export function ModeBar() {
             className="rounded border border-border bg-bg px-1 py-0.5" data-testid="orchestrator-lead">
             {ORCH_AGENTS.map((a) => <option key={a} value={a}>{AGENT_NAMES[a]} · {modelLabel(lead(a).model)} · esforço {EFFORT_LABEL[lead(a).effort]}</option>)}
           </select>
+          <span className="ml-2 text-muted">Telas</span>
+          <div role="radiogroup" aria-label="Telas do Dev Orchestrator" className="flex gap-1">
+            <button role="radio" aria-checked={!o.fourColumns} className={btn(!o.fourColumns)} disabled={busy} title={lockTitle ?? 'Claude | orquestrador | Codex e Antigravity na mesma coluna'} onClick={() => void save({ fourColumns: false })} data-testid="orch-columns-3">3</button>
+            <button role="radio" aria-checked={o.fourColumns} className={btn(o.fourColumns)} disabled={busy} title={lockTitle ?? 'Claude | orquestrador | Codex | Antigravity, uma coluna para cada'} onClick={() => void save({ fourColumns: true })} data-testid="orch-columns-4">4</button>
+          </div>
           <span className="text-muted">Roster e limites em Configurações → Dev Orchestrator.</span>
         </>
       )}

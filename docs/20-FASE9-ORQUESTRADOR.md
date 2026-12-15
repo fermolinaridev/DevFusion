@@ -130,7 +130,7 @@ Testes: `tests/unit/spend.test.ts` e `tests/e2e/spend.spec.ts` (este roda també
 
 ## Google Antigravity
 O Antigravity pode ser orquestrador e worker (`ORCH_AGENTS = ['claude', 'codex', 'antigravity']`).
-- **Layout:** workers do Claude | orquestrador | workers do Codex em cima e do Antigravity embaixo.
+- **Layout:** workers do Claude | orquestrador | workers do Codex em cima e do Antigravity embaixo. Com **Telas: 4** (`orchestrator.fourColumns`), uma coluna por provedor: Claude | orquestrador | Codex | Antigravity.
 - **Worker:** `agy -p … --output-format stream-json --mode accept-edits --sandbox`, pelo script `devfusion-agy-worker.sh`, com os mesmos limites (paralelo por provedor, limite semanal, Parar tudo).
 - **Orquestrador:** agente personalizado (`--agent devfusion-orchestrator`). Como o terminal dele é isolado, os workers são pedidos ao DevFusion (`WorkerBroker`), que roda os scripts.
 - Detalhes, comandos e testes reais em [22-ANTIGRAVITY.md](22-ANTIGRAVITY.md).

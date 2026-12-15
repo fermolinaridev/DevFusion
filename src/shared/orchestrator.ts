@@ -95,6 +95,8 @@ export const OrchestratorSettingsSchema = z.object({
   spend: z.enum(SPEND_LEVELS).default('alto'),
   /** Modo Eco: reduz o gasto por cima de qualquer nível. */
   eco: z.boolean().default(false),
+  /** Quatro telas: workers do Claude | orquestrador | workers do Codex | workers do Antigravity. */
+  fourColumns: z.boolean().default(false),
 }).strict();
 export type OrchestratorSettings = z.infer<typeof OrchestratorSettingsSchema>;
 
@@ -113,6 +115,7 @@ export const DEFAULT_ORCHESTRATOR: OrchestratorSettings = {
   maxParallel: 3,
   spend: 'alto',
   eco: false,
+  fourColumns: false,
 };
 
 export type WorkerStatus = 'running' | 'completed' | 'failed' | 'stopped';

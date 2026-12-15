@@ -14,6 +14,7 @@ Todas as versões foram validadas no macOS (arm64). Windows e Linux passam a ser
   - O limite semanal vale para o Antigravity (grupo de modelos mais gasto).
 - **Dev Orchestrator com o Antigravity:** orquestrador por agente personalizado (`--agent`) e worker pelo modo headless oficial (`agy -p`, edição só na pasta, terminal no sandbox).
   - Nova coluna de workers do Antigravity, roster e níveis de gasto com modelos Gemini.
+  - Opção **Telas: 3 ou 4** na barra de modo: com 4, Claude | orquestrador | Codex | Antigravity, uma coluna para cada.
   - Com o Antigravity no centro, os workers são pedidos ao DevFusion (`WorkerBroker`), porque o terminal dele é isolado (no Windows o Git Bash não abre nele). Testado com a CLI real no Windows.
 - **Banco:** migração 6 amplia os CHECKs de `agents` e `worktrees` sem apagar registros. O executor de migrações ganhou o procedimento seguro do SQLite para recriar tabelas.
 - **CI:** matriz com macOS Apple Silicon (`macos-latest`) e Intel (`macos-15-intel`), com E2E e app empacotado.
