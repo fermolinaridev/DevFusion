@@ -45,9 +45,17 @@ const PRESETS: Record<Exclude<SpendLevel, 'alto'>, Preset> = {
 /** Workers simultâneos com o Eco ligado. */
 export const ECO_MAX_PARALLEL = 2;
 
-/** Posição do slot: modelo primeiro, esforço depois (as listas vão do mais leve ao mais forte). */
-const rank = (models: readonly string[], s: { model: string; effort: Effort }) => models.indexOf(s.model) * EFFORTS.length + EFFORTS.indexOf(s.effort);
-export const claudeRank = (s: ClaudeSlot) => rank(CLAUDE_MODELS, s);
+/**
+ * Posição do slot: modelo primeiro, esforço depois (as listas-semente vão do mais leve ao mais forte).
+ * Modelo fora da semente (novo no catálogo) conta como o mais forte: o Eco nunca o mantém por ser "leve".
+ */
+const rank = (models: readonly string[], s: { model: string; effort: Effort }) => {
+  const i = models.indexOf(s.model);
+  return (i < 0 ? models.length : i) * EFFORTS.length + EFFORTS.indexOf(s.effort);
+};
+/** Aliases documentados do Claude Code (sempre o modelo mais recente da família) ficam na posição da família. */
+const CLAUDE_ALIAS: Record<string, string> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5', best: 'claude-opus-5-5', fable: 'claude-fable-5-2' };
+export const claudeRank = (s: ClaudeSlot) => rank(CLAUDE_MODELS, { ...s, model: CLAUDE_ALIAS[s.model] ?? s.model });
 export const codexRank = (s: CodexSlot) => rank(CODEX_MODELS, s);
 export const agyRank = (s: AgySlot) => rank(AGY_MODELS, s);
 

@@ -36,7 +36,11 @@ export const SETTINGS_SCHEMA = {
   /** Dias de retenção do histórico do chat (0 = manter sempre). */
   historyRetentionDays: z.number().int().min(0).max(3650),
   /** Notificações do sistema (só com a janela em segundo plano). */
-  notifications: z.object({ agentFailed: z.boolean(), installDone: z.boolean(), usageHigh: z.boolean() }).strict(),
+  notifications: z.object({
+    agentFailed: z.boolean(), installDone: z.boolean(), usageHigh: z.boolean(),
+    /** Modelos novos/descontinuados e fim de atualização de provedor. `default`: configurações antigas continuam válidas. */
+    providers: z.boolean().default(true),
+  }).strict(),
   /** Consultar o GitHub Releases para avisar de nova versão (nunca baixa nem instala). */
   updateCheck: z.boolean(),
   /** Integração opcional com o ai-memory: iniciar Claude e Codex via `ai-memory run`. */
@@ -49,6 +53,8 @@ export const SETTINGS_SCHEMA = {
   weeklyBudget: WeeklyBudgetSettingsSchema,
   /** Acesso pela rede de casa (Fase 10). Desligado por padrão. */
   remoteAccess: RemoteAccessSettingsSchema,
+  /** Provedores de IA: atualização automática das CLIs (desligada por padrão; ligar pede confirmação). */
+  providers: z.object({ autoUpdate: z.boolean() }).strict(),
 } as const;
 
 export type SettingKey = keyof typeof SETTINGS_SCHEMA;
@@ -62,13 +68,14 @@ export const DEFAULT_SETTINGS: Settings = {
   maxReviewRounds: 3,
   terminalFontSize: 13,
   historyRetentionDays: 0,
-  notifications: { agentFailed: true, installDone: true, usageHigh: true },
+  notifications: { agentFailed: true, installDone: true, usageHigh: true, providers: true },
   updateCheck: true,
   aiMemory: { runAgents: false },
   orchestrator: DEFAULT_ORCHESTRATOR,
   visibleAgents: ['claude', 'codex'],
   weeklyBudget: DEFAULT_WEEKLY_BUDGET,
   remoteAccess: DEFAULT_REMOTE_ACCESS,
+  providers: { autoUpdate: false },
 };
 
 export const SETTING_KEYS = Object.keys(SETTINGS_SCHEMA) as SettingKey[];

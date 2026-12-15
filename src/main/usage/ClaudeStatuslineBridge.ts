@@ -7,7 +7,8 @@ import { clampPercent } from './CodexUsageReader';
 /**
  * Script executado pelo Claude Code como comando de statusline (recurso documentado).
  * Recebe o JSON oficial pelo stdin e grava APENAS `rate_limits` (5 h e 7 dias) num arquivo
- * do DevFusion; imprime uma linha curta de uso no rodapé do Claude.
+ * do DevFusion; imprime uma linha curta de uso no rodapé do Claude. Em outro arquivo grava só o
+ * `model.id` e o `model.display_name` da sessão (catálogo de modelos: o Claude Code não lista modelos).
  */
 export const STATUSLINE_SCRIPT = `'use strict';
 const fs = require('fs');
@@ -19,6 +20,16 @@ process.stdin.on('end', () => {
   let line = 'DevFusion · uso do plano: aguardando a primeira resposta';
   try {
     const j = JSON.parse(raw);
+    const md = j && j.model;
+    if (out && md && typeof md.id === 'string' && /^[A-Za-z0-9._\\[\\]-]{1,80}$/.test(md.id)) {
+      const mout = out.replace(/rate-limits\\.json$/, 'model.json');
+      if (mout !== out) {
+        const name = typeof md.display_name === 'string' ? md.display_name.slice(0, 80) : null;
+        const tmpm = mout + '.' + process.pid + '.tmp';
+        fs.writeFileSync(tmpm, JSON.stringify({ receivedAt: new Date().toISOString(), id: md.id, display_name: name }));
+        fs.renameSync(tmpm, mout);
+      }
+    }
     const rl = j && j.rate_limits;
     if (rl && typeof rl === 'object') {
       const pick = (w) => (w && typeof w.used_percentage === 'number' ? { used_percentage: w.used_percentage, resets_at: typeof w.resets_at === 'number' ? w.resets_at : null } : undefined);
@@ -44,6 +55,8 @@ const FileSchema = z.object({
   rate_limits: z.object({ five_hour: WindowSchema.optional(), seven_day: WindowSchema.optional() }),
 });
 
+const ModelFileSchema = z.object({ receivedAt: z.string(), id: z.string().max(80), display_name: z.string().max(80).nullable().optional() });
+
 const SOURCE = 'Statusline oficial do Claude Code · campos rate_limits (recebidos durante sessões no DevFusion)';
 
 /** Como executar o script: Node externo (preferido) ou o próprio Electron em modo Node. */
@@ -63,6 +76,16 @@ export class ClaudeStatuslineBridge {
   constructor(private readonly dir: string, private readonly runtime: () => ScriptRuntime | null) {
     this.scriptPath = join(dir, 'devfusion-statusline.cjs');
     this.dataPath = join(dir, 'claude-rate-limits.json');
+    this.modelPath = join(dir, 'claude-model.json');
+  }
+  readonly modelPath: string;
+
+  /** Último modelo visto na statusline (`model.id`), ou null. */
+  lastModel(): { id: string; label: string | null } | null {
+    try {
+      const r = ModelFileSchema.safeParse(JSON.parse(readFileSync(this.modelPath, 'utf8')));
+      return r.success ? { id: r.data.id, label: r.data.display_name ?? null } : null;
+    } catch { return null; }
   }
 
   /** (Re)grava o script; chamado antes de iniciar o Claude. */

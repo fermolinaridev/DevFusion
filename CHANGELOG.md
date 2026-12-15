@@ -2,6 +2,20 @@
 
 Todas as versões foram validadas no macOS (arm64). Windows e Linux passam a ser verificados pelo CI a partir da 0.2.0-beta.1.
 
+## Não lançado — Modelos e provedores
+- **Catálogo de modelos** sincronizado pelas CLIs oficiais e guardado no SQLite (migração 7). Detalhes em [docs/23-MODELOS-PROVEDORES.md](docs/23-MODELOS-PROVEDORES.md).
+  - Codex: `codex debug models`, com `--bundled` sem rede.
+  - Antigravity: `agy models`.
+  - Claude Code, que não lista modelos: aliases e IDs da documentação mais os IDs vistos na statusline.
+  - Sincroniza ao abrir, a cada 6 h, depois de atualizar, ao trocar de conta e pelo botão. Sem rede, vale o último catálogo válido.
+- **Seletores do Dev Orchestrator** leem o catálogo: um modelo novo aparece sozinho, e o modelo salvo nunca é trocado. Modelo removido ou descontinuado vira aviso, com o botão **Usar …** quando a CLI indica substituto. As configurações aceitam IDs novos, e as antigas continuam válidas.
+- **Configurações → Modelos e provedores:** versão instalada e publicada (registro npm para Claude e Codex), login, modelos (novos em destaque), última sincronização, **Atualizar…**, **Atualizar todos…** e atualização automática opcional (desligada por padrão; ligar pede confirmação).
+- **Atualização:** usa o comando oficial (`claude update`, `codex update` ou npm/Homebrew conforme a instalação, `agy update`), com confirmação nativa.
+  - Com sessão ou worker do provedor rodando, fica pendente; nada é interrompido.
+  - Depois, revalida versão e login no System Doctor e ressincroniza os modelos.
+  - Avisos no chat e notificação do sistema (nova opção em Notificações).
+- **Acesso remoto:** atualizar CLIs só na própria máquina; o celular só vê.
+
 ## Não lançado — Google Antigravity
 - **Google Antigravity como terceiro agente**, pela CLI oficial `agy` e login com a conta Google (`agy login`). Sem API keys e sem automação: o envio continua sendo o seu Enter. Detalhes em [docs/22-ANTIGRAVITY.md](docs/22-ANTIGRAVITY.md).
 - **System Doctor:** checks opcionais "Google Antigravity" (`agy --version`) e "Conta Google (Antigravity)" (`agy login --status`).

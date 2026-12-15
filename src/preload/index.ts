@@ -126,6 +126,13 @@ const api: DevFusionApi = Object.freeze({
     restart: () => ipcRenderer.invoke(IPC.budgetRestart),
     onChanged: (cb: (s: never) => void) => subscribe(IPC_EVENTS.budget, cb),
   }),
+  models: Object.freeze({
+    get: () => ipcRenderer.invoke(IPC.modelsGet),
+    sync: (provider?: unknown) => ipcRenderer.invoke(IPC.modelsSync, provider === undefined ? undefined : { provider }),
+    update: (provider: unknown) => ipcRenderer.invoke(IPC.providersUpdate, { provider }),
+    updateAll: () => ipcRenderer.invoke(IPC.providersUpdateAll),
+    onChanged: (cb: (s: never) => void) => subscribe(IPC_EVENTS.models, cb),
+  }),
   remote: Object.freeze({
     status: () => ipcRenderer.invoke(IPC.remoteStatus),
     pairStart: (profile: unknown) => ipcRenderer.invoke(IPC.remotePairStart, { profile }),

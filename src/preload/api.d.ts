@@ -9,6 +9,8 @@ import type { DashboardData, HistoryOverview, SessionRecord } from '../shared/hi
 import type { UpdateStatus } from '../shared/updates';
 import type { WorkersSnapshot } from '../shared/orchestrator';
 import type { BudgetState } from '../shared/budget';
+import type { ModelsSnapshot } from '../shared/models';
+import type { OrchAgentId } from '../shared/agentIds';
 import type { KnownServer, RemoteProfile, RemoteStatus } from '../shared/remote';
 
 export interface DevFusionApi {
@@ -114,6 +116,14 @@ export interface DevFusionApi {
   diagnostics: {
     exportToFile(): Promise<IpcResult<ActionResult<string | null>>>;
     openLogsFolder(): Promise<IpcResult<boolean>>;
+  };
+  /** Catálogo de modelos e atualização das CLIs dos provedores. */
+  models: {
+    get(): Promise<IpcResult<ModelsSnapshot>>;
+    sync(provider?: OrchAgentId): Promise<IpcResult<ModelsSnapshot>>;
+    update(provider: OrchAgentId): Promise<IpcResult<ModelsSnapshot>>;
+    updateAll(): Promise<IpcResult<ModelsSnapshot>>;
+    onChanged(cb: (s: ModelsSnapshot) => void): () => void;
   };
   /** Aviso de nova versão (só leitura do GitHub Releases; nada é baixado). */
   updates: {

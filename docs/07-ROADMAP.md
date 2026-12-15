@@ -57,5 +57,8 @@ Estimativa inicial de referência: 13 semanas de trabalho individual; não é pr
 - [x] Celular (ver agentes, workers, tasks, uso e controlar o limite) e computador ↔ computador (controle total) na rede local, com pareamento por aparelho e TLS. Ver [21-FASE10-ACESSO-REMOTO.md](21-FASE10-ACESSO-REMOTO.md) (macOS testado com duas instâncias e na rede local; falta o teste no celular de verdade e entre Mac e PC).
 - [ ] Fora de casa (Tailscale), numa fase seguinte.
 
+## Modelos e provedores
+- [x] Catálogo de modelos pelas CLIs oficiais (Codex e Antigravity; Claude pela documentação e statusline), sincronização e cache no SQLite, versões, atualização com confirmação sem interromper sessões e auto-update opcional. Ver [23-MODELOS-PROVEDORES.md](23-MODELOS-PROVEDORES.md) (macOS com CLIs falsas; atualização real e Windows/Linux pendentes).
+
 ## Critério de lançamento
 Em instalação limpa o aplicativo verifica o ambiente, permite instalar/autenticar por fluxos oficiais e abrir um workspace com dois terminais. O usuário consegue encaminhar uma tarefa, revisar o resultado, salvar histórico e interromper processos. Automação só entra no release quando validada. Testes e limitações documentados; nenhum segredo armazenado.

@@ -43,3 +43,11 @@ Fase 10 ([21-FASE10-ACESSO-REMOTO.md](21-FASE10-ACESSO-REMOTO.md)): primeira por
 - **Flags e modos nunca usados:** `--dangerously-skip-permissions`, `--mode auto`, modo headless e ACP. O preset "somente leitura" usa `--mode plan`.
 - **Instalação:** scripts remotos de instalação nunca são executados pelo app.
 - **Migração 6:** recria tabelas com `foreign_keys` desligado só durante a transação e confere `foreign_key_check` antes do COMMIT. Se houver referência quebrada, desfaz tudo.
+
+## Modelos e provedores
+Detalhes em [23-MODELOS-PROVEDORES.md](23-MODELOS-PROVEDORES.md).
+- **Descoberta:** só comandos oficiais de leitura (`codex debug models`, `agy models`, `--version`) e a API pública do registro npm (sem login, ligada à preferência de verificar versões). Nenhuma credencial, token ou arquivo de login é lido.
+- **Validação:** saídas das CLIs passam por Zod, e IDs de modelo por `^[a-z0-9][a-z0-9._-]{0,63}$`, um formato seguro para os scripts dos workers.
+- **Atualizar:** comandos fixos (`claude update`, `codex update`, `npm install -g @openai/codex@latest`, `brew upgrade --cask codex`, `agy update`), sem shell, com confirmação nativa no main e auditoria. Sessões e workers nunca são interrompidos.
+- **Remoto:** atualizar e o auto-update são bloqueados pelo acesso remoto.
+- **Modelos escolhidos:** nunca trocados sem ação do usuário.

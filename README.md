@@ -25,6 +25,7 @@ Aplicativo desktop local para utilizar Claude Code, Codex e Google Antigravity e
 - [Fase 9 — Dev Orchestrator](docs/20-FASE9-ORQUESTRADOR.md)
 - [Fase 10 — acesso pela rede de casa](docs/21-FASE10-ACESSO-REMOTO.md)
 - [Google Antigravity como terceiro agente](docs/22-ANTIGRAVITY.md)
+- [Modelos e provedores: descoberta, sincronização e atualização](docs/23-MODELOS-PROVEDORES.md)
 - **[Manual do usuário](docs/MANUAL.md)** (instalar, primeiro uso, dados, desinstalar)
 - [Changelog](CHANGELOG.md)
 - [Prompt de implementação](PROMPT.md)

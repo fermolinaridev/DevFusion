@@ -216,4 +216,40 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX idx_worktrees_workspace ON worktrees(workspace_id, status);
     `,
   },
+  {
+    // Catálogo de modelos e estado dos provedores (docs/23-MODELOS-PROVEDORES.md). Nenhuma credencial.
+    version: 7,
+    name: 'provider_catalog',
+    sql: `
+      CREATE TABLE provider_models (
+        provider       TEXT NOT NULL CHECK (provider IN ('claude', 'codex', 'antigravity')),
+        model_id       TEXT NOT NULL,
+        label          TEXT NOT NULL,
+        efforts_json   TEXT CHECK (efforts_json IS NULL OR json_valid(efforts_json)),
+        default_effort TEXT,
+        source         TEXT NOT NULL CHECK (source IN ('cli', 'docs', 'observed')),
+        hidden         INTEGER NOT NULL DEFAULT 0 CHECK (hidden IN (0, 1)),
+        replacement    TEXT,
+        retires_at     TEXT,
+        description    TEXT,
+        first_seen_at  TEXT NOT NULL,
+        last_seen_at   TEXT NOT NULL,
+        removed_at     TEXT,
+        position       INTEGER NOT NULL DEFAULT 0,
+        PRIMARY KEY (provider, model_id)
+      );
+      CREATE TABLE provider_sync (
+        provider          TEXT PRIMARY KEY CHECK (provider IN ('claude', 'codex', 'antigravity')),
+        baseline_at       TEXT,
+        last_ok_at        TEXT,
+        last_attempt_at   TEXT,
+        state             TEXT NOT NULL,
+        message           TEXT,
+        installed_version TEXT,
+        latest_version    TEXT,
+        latest_source     TEXT,
+        updated_at        TEXT NOT NULL
+      );
+    `,
+  },
 ];

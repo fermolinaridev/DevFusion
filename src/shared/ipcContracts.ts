@@ -23,6 +23,8 @@ import {
   type ExplorerEntry, type GitFileStatus, type GitLocation, type MergeCheck, type RepoStatus, type WorktreeInfo,
   EditorReadArgsSchema, EditorWriteArgsSchema,
 } from './git';
+import { ModelsSyncArgsSchema, ProviderArgsSchema, type ModelsSnapshot } from './models';
+import type { OrchAgentId } from './agentIds';
 import { HistorySearchArgsSchema, OpenRecentArgsSchema, type DashboardData, type HistoryOverview, type SessionRecord } from './history';
 
 /** Envelope de resposta: erros viajam como dados, sem stack nem detalhes internos. */
@@ -123,6 +125,10 @@ export const IPC_ARG_SCHEMAS = {
   [IPC.remoteConnect]: RemoteConnectArgsSchema,
   [IPC.remoteOpen]: RemoteServerArgsSchema,
   [IPC.remoteForget]: RemoteServerArgsSchema,
+  [IPC.modelsGet]: z.undefined(),
+  [IPC.modelsSync]: ModelsSyncArgsSchema,
+  [IPC.providersUpdate]: ProviderArgsSchema,
+  [IPC.providersUpdateAll]: z.undefined(),
 } as const;
 
 /** Resultado de ações que podem falhar por motivo esperado (mensagem para o usuário). */
@@ -215,4 +221,11 @@ export interface IpcHandlers {
   /** Abre a janela que controla a outra máquina. */
   [IPC.remoteOpen]: (arg: { id: string }) => Promise<ActionResult<boolean>>;
   [IPC.remoteForget]: (arg: { id: string }) => RemoteStatus;
+  /** Catálogo de modelos e estado dos provedores (último catálogo válido, sem rede). */
+  [IPC.modelsGet]: () => ModelsSnapshot;
+  /** Sincroniza agora (um provedor ou todos) pelas CLIs oficiais. */
+  [IPC.modelsSync]: (arg: { provider: OrchAgentId } | undefined) => Promise<ModelsSnapshot>;
+  /** Atualiza a CLI pelo comando oficial, com confirmação nativa; espera sessões e workers terminarem. */
+  [IPC.providersUpdate]: (arg: { provider: OrchAgentId }) => Promise<ModelsSnapshot>;
+  [IPC.providersUpdateAll]: () => Promise<ModelsSnapshot>;
 }

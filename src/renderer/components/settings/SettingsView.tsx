@@ -6,7 +6,11 @@ import { useDoctorStore } from '../../stores/doctorStore';
 import { InstallDialog } from '../system-doctor/InstallDialog';
 import { RemoteFields } from '../remote/RemoteFields';
 import { Button } from '../ui/Modal';
-import { AGY_MODELS, CLAUDE_MODELS, CODEX_MODELS, EFFORTS, EFFORT_LABEL, ORCH_TIERS, TIER_HINT, TIER_LABEL, modelLabel, type OrchestratorSettings } from '@shared/orchestrator';
+import { ProvidersFields } from './ProvidersFields';
+import { useModelsStore } from '../../stores/modelsStore';
+import { selectableModels } from '@shared/models';
+import type { OrchAgentId } from '@shared/agentIds';
+import { EFFORTS, EFFORT_LABEL, ORCH_TIERS, TIER_HINT, TIER_LABEL, modelLabel, type OrchestratorSettings } from '@shared/orchestrator';
 
 const THEMES: Array<{ value: Settings['theme']; label: string }> = [
   { value: 'dark', label: 'Escuro' },
@@ -42,6 +46,7 @@ export function SettingsView() {
       </fieldset>
       <MaxRoundsField />
       <PersonalizationFields />
+      <ProvidersFields />
       <OrchestratorFields />
       <AiMemoryFields />
       <RemoteFields />
@@ -104,6 +109,7 @@ function PersonalizationFields() {
     { key: 'agentFailed', label: 'Processo de agente terminou com erro' },
     { key: 'installDone', label: 'Instalação concluída ou com falha' },
     { key: 'usageHigh', label: 'Janela de uso do plano em 90% ou mais' },
+    { key: 'providers', label: 'Modelos novos ou descontinuados e fim de atualização das CLIs' },
   ];
   return (
     <>
@@ -143,7 +149,10 @@ function OrchestratorFields() {
   const [error, setError] = useState<string | null>(null);
   const save = async (next: OrchestratorSettings) => setError(await setSetting('orchestrator', next));
   const sel = 'rounded border border-border bg-bg px-1 py-0.5 text-xs';
-  const models = (list: readonly string[]) => list.map((m) => <option key={m} value={m}>{modelLabel(m)}</option>);
+  const catalog = useModelsStore((s) => s.snapshot);
+  // Opções do catálogo sincronizado (semente antes da 1ª sincronização). O valor salvo sempre aparece, mesmo fora da lista.
+  const models = (provider: OrchAgentId, current: string) => selectableModels(catalog, provider, current)
+    .map((m) => <option key={m.id} value={m.id}>{modelLabel(m.id)}{m.note ? ` (${m.note})` : ''}</option>);
   const efforts = EFFORTS.map((e) => <option key={e} value={e}>{EFFORT_LABEL[e]}</option>);
   return (
     <fieldset className="flex flex-col gap-2" data-testid="orchestrator-settings">
@@ -155,15 +164,15 @@ function OrchestratorFields() {
         <span className="text-muted">Orquestrador</span><span className="text-muted">Claude Code</span><span className="text-muted">Codex</span><span className="text-muted">Antigravity</span>
         <span>modelo · esforço</span>
         <span className="flex gap-1">
-          <select className={sel} value={o.leadClaude.model} aria-label="Modelo do orquestrador Claude" data-testid="orch-lead-claude-model" onChange={(e) => void save({ ...o, leadClaude: { ...o.leadClaude, model: e.target.value as never } })}>{models(CLAUDE_MODELS)}</select>
+          <select className={sel} value={o.leadClaude.model} aria-label="Modelo do orquestrador Claude" data-testid="orch-lead-claude-model" onChange={(e) => void save({ ...o, leadClaude: { ...o.leadClaude, model: e.target.value as never } })}>{models('claude', o.leadClaude.model)}</select>
           <select className={sel} value={o.leadClaude.effort} aria-label="Esforço do orquestrador Claude" onChange={(e) => void save({ ...o, leadClaude: { ...o.leadClaude, effort: e.target.value as never } })}>{efforts}</select>
         </span>
         <span className="flex gap-1">
-          <select className={sel} value={o.leadCodex.model} aria-label="Modelo do orquestrador Codex" data-testid="orch-lead-codex-model" onChange={(e) => void save({ ...o, leadCodex: { ...o.leadCodex, model: e.target.value as never } })}>{models(CODEX_MODELS)}</select>
+          <select className={sel} value={o.leadCodex.model} aria-label="Modelo do orquestrador Codex" data-testid="orch-lead-codex-model" onChange={(e) => void save({ ...o, leadCodex: { ...o.leadCodex, model: e.target.value as never } })}>{models('codex', o.leadCodex.model)}</select>
           <select className={sel} value={o.leadCodex.effort} aria-label="Esforço do orquestrador Codex" onChange={(e) => void save({ ...o, leadCodex: { ...o.leadCodex, effort: e.target.value as never } })}>{efforts}</select>
         </span>
         <span className="flex gap-1">
-          <select className={sel} value={o.leadAntigravity.model} aria-label="Modelo do orquestrador Antigravity" data-testid="orch-lead-antigravity-model" onChange={(e) => void save({ ...o, leadAntigravity: { ...o.leadAntigravity, model: e.target.value as never } })}>{models(AGY_MODELS)}</select>
+          <select className={sel} value={o.leadAntigravity.model} aria-label="Modelo do orquestrador Antigravity" data-testid="orch-lead-antigravity-model" onChange={(e) => void save({ ...o, leadAntigravity: { ...o.leadAntigravity, model: e.target.value as never } })}>{models('antigravity', o.leadAntigravity.model)}</select>
           <select className={sel} value={o.leadAntigravity.effort} aria-label="Esforço do orquestrador Antigravity" onChange={(e) => void save({ ...o, leadAntigravity: { ...o.leadAntigravity, effort: e.target.value as never } })}>{efforts}</select>
         </span>
         <span className="col-span-4 mt-1 text-muted">Workers por classe de tarefa</span>
@@ -171,15 +180,15 @@ function OrchestratorFields() {
           <div key={t} className="contents" data-testid={`orch-tier-${t}`}>
             <span title={TIER_HINT[t]}>{TIER_LABEL[t]}</span>
             <span className="flex gap-1">
-              <select className={sel} value={o.roster[t].claude.model} aria-label={`Modelo Claude (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], claude: { ...o.roster[t].claude, model: e.target.value } } } as never })}>{models(CLAUDE_MODELS)}</select>
+              <select className={sel} value={o.roster[t].claude.model} aria-label={`Modelo Claude (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], claude: { ...o.roster[t].claude, model: e.target.value } } } as never })}>{models('claude', o.roster[t].claude.model)}</select>
               <select className={sel} value={o.roster[t].claude.effort} aria-label={`Esforço Claude (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], claude: { ...o.roster[t].claude, effort: e.target.value } } } as never })}>{efforts}</select>
             </span>
             <span className="flex gap-1">
-              <select className={sel} value={o.roster[t].codex.model} aria-label={`Modelo Codex (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], codex: { ...o.roster[t].codex, model: e.target.value } } } as never })}>{models(CODEX_MODELS)}</select>
+              <select className={sel} value={o.roster[t].codex.model} aria-label={`Modelo Codex (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], codex: { ...o.roster[t].codex, model: e.target.value } } } as never })}>{models('codex', o.roster[t].codex.model)}</select>
               <select className={sel} value={o.roster[t].codex.effort} aria-label={`Esforço Codex (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], codex: { ...o.roster[t].codex, effort: e.target.value } } } as never })}>{efforts}</select>
             </span>
             <span className="flex gap-1">
-              <select className={sel} value={o.roster[t].antigravity.model} aria-label={`Modelo Antigravity (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], antigravity: { ...o.roster[t].antigravity, model: e.target.value } } } as never })}>{models(AGY_MODELS)}</select>
+              <select className={sel} value={o.roster[t].antigravity.model} aria-label={`Modelo Antigravity (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], antigravity: { ...o.roster[t].antigravity, model: e.target.value } } } as never })}>{models('antigravity', o.roster[t].antigravity.model)}</select>
               <select className={sel} value={o.roster[t].antigravity.effort} aria-label={`Esforço Antigravity (${TIER_LABEL[t]})`} onChange={(e) => void save({ ...o, roster: { ...o.roster, [t]: { ...o.roster[t], antigravity: { ...o.roster[t].antigravity, effort: e.target.value } } } as never })}>{efforts}</select>
             </span>
           </div>

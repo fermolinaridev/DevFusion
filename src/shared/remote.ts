@@ -126,10 +126,12 @@ export const COMPUTER_BLOCKED: ReadonlySet<IpcChannel> = new Set<IpcChannel>([
   IPC.diagnosticsExport, IPC.historyExport, IPC.workspaceChoose, IPC.updatesOpenRelease,
   IPC.remoteStatus, IPC.remotePairStart, IPC.remotePairCancel, IPC.remoteRevoke, IPC.remoteDisconnectAll,
   IPC.remoteConnect, IPC.remoteOpen, IPC.remoteForget,
+  // Atualizar CLIs instala software: só sentado na máquina, como instalar.
+  IPC.providersUpdate, IPC.providersUpdateAll,
 ]);
 
 /** Configurações que só mudam na própria máquina. */
-export const LOCAL_ONLY_SETTINGS: ReadonlySet<string> = new Set(['remoteAccess', 'aiMemory', 'cliPaths']);
+export const LOCAL_ONLY_SETTINGS: ReadonlySet<string> = new Set(['remoteAccess', 'aiMemory', 'cliPaths', 'providers']);
 
 /** Leitura pura: não entra no registro de auditoria a cada chamada. */
 export const READ_ONLY_CHANNELS: ReadonlySet<IpcChannel> = new Set<IpcChannel>([
@@ -137,7 +139,7 @@ export const READ_ONLY_CHANNELS: ReadonlySet<IpcChannel> = new Set<IpcChannel>([
   IPC.agentsList, IPC.terminalWrite, IPC.terminalResize, IPC.terminalAck, IPC.terminalReplay, IPC.chatList, IPC.tasksList,
   IPC.usageGet, IPC.gitStatus, IPC.explorerList, IPC.explorerDiff, IPC.worktreesList, IPC.worktreesFiles, IPC.worktreesCheckMerge,
   IPC.editorRead, IPC.historyOverview, IPC.historySearch, IPC.historySessions, IPC.dashboardGet, IPC.updatesGet,
-  IPC.workersList, IPC.budgetGet,
+  IPC.workersList, IPC.budgetGet, IPC.modelsGet,
 ]);
 
 export type RemoteDecision = { ok: true } | { ok: false; reason: string };

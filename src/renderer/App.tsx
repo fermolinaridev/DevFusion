@@ -19,6 +19,7 @@ import { useAppStore } from './stores/appStore';
 import { useChatStore } from './stores/chatStore';
 import { useUsageStore } from './stores/usageStore';
 import { useUpdateStore } from './stores/updateStore';
+import { useModelsStore } from './stores/modelsStore';
 import { useGitStore } from './stores/gitStore';
 import { useDoctorStore } from './stores/doctorStore';
 import { useWorkersStore } from './stores/workersStore';
@@ -46,6 +47,8 @@ export function App() {
   useEffect(() => initUsage(), [initUsage]);
   const initUpdates = useUpdateStore((s) => s.init);
   useEffect(() => initUpdates(), [initUpdates]);
+  const initModels = useModelsStore((s) => s.init);
+  useEffect(() => initModels(), [initModels]);
   const initGit = useGitStore((s) => s.init);
   useEffect(() => initGit(), [initGit]);
   const initWorkers = useWorkersStore((s) => s.init);

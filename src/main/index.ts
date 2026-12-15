@@ -53,6 +53,9 @@ import { resolveSpend } from '@shared/spend';
 import { leadSlot } from '@shared/orchestrator';
 import { WeeklyBudget } from './usage/WeeklyBudget';
 import { UpdateChecker } from './updates/UpdateChecker';
+import { ModelCatalogRepository } from './database/repositories/ModelCatalogRepository';
+import { ProviderService } from './models/ProviderService';
+import { ORCH_AGENTS, type OrchAgentId } from '@shared/agentIds';
 import { configureExternalOpen, openExternalUrl, openLocalPath } from './system/externalOpen';
 import { runCommand } from './system/ProcessRunner';
 import { SystemDoctor } from './system/SystemDoctor';
@@ -69,7 +72,7 @@ process.on('unhandledRejection', (e) => log.error('Promessa rejeitada sem tratam
 // Sandbox em todos os renderers (além do sandbox configurado por janela).
 app.enableSandbox();
 // Variáveis só para testes/desenvolvimento: ignoradas no app empacotado.
-if (app.isPackaged) for (const k of ['DEVFUSION_TOOL_PATH', 'DEVFUSION_CONNECTIVITY_TARGETS', 'DEVFUSION_MIN_FREE_DISK_BYTES', 'DEVFUSION_USER_DATA_DIR', 'DEVFUSION_SUPPRESS_EXTERNAL_OPEN', 'DEVFUSION_UPDATE_FEED', 'DEVFUSION_REMOTE_BIND', 'DEVFUSION_TEST_PLAIN_SECRETS']) delete process.env[k];
+if (app.isPackaged) for (const k of ['DEVFUSION_NPM_REGISTRY', 'DEVFUSION_TOOL_PATH', 'DEVFUSION_CONNECTIVITY_TARGETS', 'DEVFUSION_MIN_FREE_DISK_BYTES', 'DEVFUSION_USER_DATA_DIR', 'DEVFUSION_SUPPRESS_EXTERNAL_OPEN', 'DEVFUSION_UPDATE_FEED', 'DEVFUSION_REMOTE_BIND', 'DEVFUSION_TEST_PLAIN_SECRETS']) delete process.env[k];
 configureExternalOpen({ suppress: process.env['DEVFUSION_SUPPRESS_EXTERNAL_OPEN'] === '1', log });
 
 // Diretório de dados alternativo (usado pelos testes E2E para isolamento).
@@ -149,6 +152,8 @@ if (!app.requestSingleInstanceLock()) {
     const stale = sessions.markStaleAsDisconnected();
     if (stale > 0) log.info('Sessões da execução anterior marcadas como desconectadas', { count: stale });
 
+    const lastAuth = new Map<OrchAgentId, string>();
+    let providers: ProviderService | null = null;
     const detector = new PlatformDetector();
     const workspaceRepo = new WorkspaceRepository(db);
     const workspace = new WorkspaceManager(workspaceRepo, detector, runCommand, () => detector.locate('git', settings.getAll().cliPaths.git).found?.path ?? null);
@@ -167,7 +172,17 @@ if (!app.requestSingleInstanceLock()) {
         ptyProbe: () => probePty({ spawn: nodePty.spawn, platform: process.platform, env: detector.childEnv(), cwd: userData }),
       }),
       persist: (results) => dependencies.saveAll(results),
-      onReport: (report) => send(IPC_EVENTS.doctorReport, report),
+      onReport: (report) => {
+        send(IPC_EVENTS.doctorReport, report);
+        // Troca de conta (login, logout ou outra conta): ressincroniza os modelos daquele provedor.
+        for (const p of ORCH_AGENTS) {
+          const auth = report.results.find((r) => r.id === `${p}-auth`)?.state;
+          if (!auth || auth === 'unknown') continue;
+          const before = lastAuth.get(p);
+          lastAuth.set(p, auth);
+          if (before !== undefined && before !== auth) { log.info('Conta mudou; sincronizando modelos', { provider: p, before, after: auth }); void providers?.sync(p); }
+        }
+      },
     });
 
     const installer = new DependencyInstaller({
@@ -400,6 +415,53 @@ if (!app.requestSingleInstanceLock()) {
       },
     });
 
+    // Catálogo de modelos e atualização das CLIs (docs/23-MODELOS-PROVEDORES.md).
+    const toolOf = { claude: 'claude', codex: 'codex', antigravity: 'agy' } as const;
+    const authOf = (p: OrchAgentId) => {
+      const st = doctor.getReport().results.find((r) => r.id === `${p}-auth`)?.state;
+      return st === 'ok' ? 'ok' as const : st === 'unauthenticated' ? 'missing' as const : 'unknown' as const;
+    };
+    const providerService = new ProviderService({
+      repo: new ModelCatalogRepository(db),
+      run: runCommand,
+      locate: (p) => detector.locate(toolOf[p], settings.getAll().cliPaths[p]).found?.path ?? null,
+      locateTool: (t) => detector.locate(t).found?.path ?? null,
+      env: () => detector.childEnv(),
+      networkEnabled: () => settings.getAll().updateCheck,
+      registry: process.env['DEVFUSION_NPM_REGISTRY'] || undefined,
+      fetchJson: async (url, signal) => {
+        const res = await session.fromPartition('devfusion-update-check', { cache: false }).fetch(url, { signal, headers: { Accept: 'application/json', 'User-Agent': 'DevFusion-provider-check' } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      },
+      auth: authOf,
+      observedClaude: () => claudeUsage.lastModel(),
+      isBusy: (p) => agentService.isRunning(p) || workers.snapshot().workers.some((w) => w.provider === p && w.status === 'running'),
+      confirm: (title, message, details) => (remoteCaller.getStore() ? Promise.resolve(false) : confirmNative(mainWindow, title, message, details, 'Atualizar')),
+      autoUpdate: () => settings.getAll().providers.autoUpdate,
+      orchestrator: () => settings.getAll().orchestrator,
+      revalidate: async (p) => { await detector.refreshPathFromRegistry(); await doctor.run([p, `${p}-auth`]); },
+      onEvent: (e) => {
+        const name = AGENT_NAMES[e.provider];
+        if (e.kind === 'update') {
+          bus.event(`${name}: ${e.ok ? 'atualização concluída' : 'atualização falhou'}. ${e.message}`);
+          notifier.notify('providers', e.ok ? `${name} atualizado` : `${name}: atualização falhou`, e.message.slice(0, 200), `provider-update:${e.provider}:${Date.now()}`);
+          return;
+        }
+        const parts = [
+          e.changes.added.length ? `novos modelos: ${e.changes.added.join(', ')}` : '',
+          e.changes.deprecated.length ? `descontinuados: ${e.changes.deprecated.join(', ')}` : '',
+          e.changes.removed.length ? `fora da lista oficial: ${e.changes.removed.join(', ')}` : '',
+        ].filter(Boolean).join('; ');
+        bus.event(`${name} — ${parts}. Nenhum modelo escolhido foi trocado; veja Configurações → Modelos e provedores.`);
+        notifier.notify('providers', `${name}: catálogo de modelos mudou`, parts.slice(0, 200), `provider-catalog:${e.provider}:${parts}`);
+      },
+      audit: (action, target, metadata) => audit.record(action, target, metadata),
+      emit: (snap) => send(IPC_EVENTS.models, snap),
+      log,
+    });
+    providers = providerService;
+
     const openAllowed = async (url: string) => {
       const allowed = new Set<string>([...Object.values(DOC_URLS), ...INSTALL_CATALOG.map((e) => e.sourceUrl)]);
       if (!allowed.has(url)) return false;
@@ -454,6 +516,14 @@ if (!app.requestSingleInstanceLock()) {
           ], 'Ligar');
           if (!ok) return settings.getAll();
         }
+        if (key === 'providers' && (value as Settings['providers']).autoUpdate && !settings.getAll().providers.autoUpdate) {
+          const ok = await confirmNative(mainWindow, 'Atualização automática', 'Atualizar as CLIs dos provedores sozinho?', [
+            'Quando uma versão nova do Claude Code ou do Codex for publicada, o DevFusion roda o comando oficial de atualização sem perguntar de novo (o Antigravity já se atualiza sozinho).',
+            'Nunca durante uma sessão ou worker do provedor: a atualização espera eles terminarem.',
+            'Login, configurações e histórico ficam com cada CLI. Depois, versão, login e modelos são conferidos de novo, e você recebe um aviso.',
+          ], 'Ligar');
+          if (!ok) return settings.getAll();
+        }
         if (key === 'remoteAccess' && (value as Settings['remoteAccess']).enabled && !settings.getAll().remoteAccess.enabled) {
           const ok = await confirmNative(mainWindow, 'Acesso pela rede de casa', 'Ligar o acesso remoto ao DevFusion?', [
             `O DevFusion passa a atender na porta ${(value as Settings['remoteAccess']).port}, só em endereços da rede local (Wi-Fi ou cabo de casa). Conexões de fora da rede local são recusadas.`,
@@ -472,7 +542,10 @@ if (!app.requestSingleInstanceLock()) {
         if (key === 'aiMemory') log.info('Integração ai-memory', { runAgents: next.aiMemory.runAgents });
         if (key === 'remoteAccess') { audit.record('remote.settings', null, { enabled: next.remoteAccess.enabled, port: next.remoteAccess.port }); void remoteHub?.sync(); }
         // Caminho de CLI alterado: revalida as ferramentas afetadas.
-        if (key === 'cliPaths') void doctor.run(['git', 'claude', 'codex', 'antigravity']);
+        if (key === 'cliPaths') void doctor.run(['git', 'claude', 'codex', 'antigravity']).then(() => providerService.sync());
+        if (key === 'providers') audit.record('providers.settings', null, { autoUpdate: next.providers.autoUpdate });
+        // Modelos escolhidos mudaram: recalcula os avisos (modelo removido ou descontinuado).
+        if (key === 'orchestrator' || key === 'providers') send(IPC_EVENTS.models, providerService.snapshot());
         return next;
       },
       [IPC.doctorGetReport]: () => doctor.getReport(),
@@ -681,6 +754,10 @@ if (!app.requestSingleInstanceLock()) {
         if (err) throw new GitOpError(err);
         return true;
       }),
+      [IPC.modelsGet]: () => providerService.snapshot(),
+      [IPC.modelsSync]: (arg) => providerService.sync(arg?.provider),
+      [IPC.providersUpdate]: ({ provider }) => providerService.update(provider),
+      [IPC.providersUpdateAll]: () => providerService.updateAll(),
       [IPC.remoteStatus]: () => hub.status(),
       [IPC.remotePairStart]: ({ profile }) => hub.pairStart(profile),
       [IPC.remotePairCancel]: () => hub.pairCancel(),
@@ -771,8 +848,11 @@ if (!app.requestSingleInstanceLock()) {
     setTimeout(autoCheck, 15_000).unref();
     setInterval(autoCheck, 6 * 60 * 60 * 1000).unref();
 
-    // System Doctor em toda inicialização, sem bloquear a janela.
-    void doctor.run().then((r) => log.info('Diagnóstico concluído', { mode: r.summary.mode, ready: r.summary.readyAgents }));
+    // System Doctor em toda inicialização, sem bloquear a janela; depois, o catálogo de modelos.
+    void doctor.run().then((r) => { log.info('Diagnóstico concluído', { mode: r.summary.mode, ready: r.summary.readyAgents }); return providerService.sync(); });
+    // Catálogo a cada 6 h; atualizações pendentes rodam quando o provedor fica livre.
+    setInterval(() => void providerService.sync(), 6 * 60 * 60 * 1000).unref();
+    setInterval(() => void providerService.tick(), 30_000).unref();
   }).catch((e: unknown) => {
     log.error('Falha na inicialização', e);
     app.exit(1);

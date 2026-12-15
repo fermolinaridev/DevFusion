@@ -70,6 +70,10 @@ export const IPC = {
   remoteConnect: 'remote:connect',
   remoteOpen: 'remote:open',
   remoteForget: 'remote:forget',
+  modelsGet: 'models:get',
+  modelsSync: 'models:sync',
+  providersUpdate: 'providers:update',
+  providersUpdateAll: 'providers:update-all',
 } as const;
 
 export type IpcChannel = (typeof IPC)[keyof typeof IPC];
@@ -91,5 +95,6 @@ export const IPC_EVENTS = {
   workers: 'event:workers',
   budget: 'event:budget',
   remote: 'event:remote',
+  models: 'event:models',
 } as const;
 export type IpcEvent = (typeof IPC_EVENTS)[keyof typeof IPC_EVENTS];

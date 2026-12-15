@@ -96,6 +96,14 @@ Detalhes e limitações: [21-FASE10-ACESSO-REMOTO.md](21-FASE10-ACESSO-REMOTO.md
 ## 6. Atualizações
 Em **Configurações → Atualizações**, o app consulta a lista pública de releases no GitHub (no máximo uma vez por dia; pode ser desligado) e avisa na barra de status. Ele **não baixa nada**: **Abrir página da versão** leva à release, e você baixa, confere o SHA-256 e instala por cima.
 
+## 6b. Modelos e provedores
+Em **Configurações → Modelos e provedores** você vê, para Claude Code, Codex e Google Antigravity: versão instalada, versão publicada, conta, modelos disponíveis (os novos em destaque) e a última sincronização.
+- **Sincronizar** atualiza a lista de modelos pelas CLIs oficiais. Isso também acontece ao abrir o app, a cada 6 horas e quando você troca de conta. Sem internet, fica a última lista válida.
+- **Modelos novos:** aparecem sozinhos nos seletores do Dev Orchestrator. O modelo que você escolheu nunca é trocado. Se ele sair da lista ou for descontinuado, aparece um aviso com **Usar …** quando há substituto.
+- **Atualizar…** roda o comando oficial da CLI depois da sua confirmação. **Atualizar todos…** faz o mesmo para todas, com uma confirmação. Se o agente ou um worker dele estiver rodando, a atualização espera ele terminar. Login, configurações e histórico continuam com cada CLI.
+- **Atualizar automaticamente** é opcional e começa desligado. Ao ligar, o app pede confirmação.
+- **Antigravity:** a versão publicada não aparece porque a CLI não informa. Ela já se atualiza sozinha.
+
 ## 7. Onde ficam os dados
 | Item | Windows | macOS | Linux |
 |---|---|---|---|
