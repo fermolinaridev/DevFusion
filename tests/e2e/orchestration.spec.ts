@@ -127,7 +127,8 @@ test('dev/revisor: tarefa, diff Git sem .env, decisão humana e limite de rodada
   await expect(page.getByTestId('outbound-warning').first()).toContainText('omitidos do diff: .env');
   await page.getByTestId('outbound-confirm').click();
   await expect(page.getByTestId('task-detail')).toHaveAttribute('data-status', 'in_review');
-  await expect(term(page, 'codex')).toContainText('Revise a implementação');
+  // Só as linhas visíveis do terminal entram no texto: em tela baixa o começo do pedido já rolou; o fim (diff) fica visível.
+  await expect(term(page, 'codex')).toContainText('+export function login(p: string)');
   await expect(page.getByTestId('task-status')).toContainText('revisões 1/1');
 
   // Limite de 1 rodada: pedir correções fica indisponível; só decisões humanas.

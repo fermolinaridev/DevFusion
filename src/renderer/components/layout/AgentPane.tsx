@@ -82,7 +82,7 @@ export function AgentPane({ agent, orchestrator = false }: { agent: AgentId; orc
   return (
     <section aria-label={orchestrator ? `Orquestrador (${AGENT_NAMES[agent]})` : AGENT_NAMES[agent]} data-testid={orchestrator ? 'orchestrator-pane' : `agent-pane-${agent}`} className="flex h-full flex-col bg-bg">
       {/* Quebra em duas linhas quando o painel fica estreito: nenhum botão some da tela. */}
-      <div className="flex min-h-9 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-3 py-1">
+      <div className="relative z-10 flex min-h-9 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-border bg-surface px-3 py-1">
         <span className={`shrink-0 font-medium whitespace-nowrap ${AGENT_COLOR[agent]}`}>{orchestrator ? `Orquestrador · ${AGENT_NAMES[agent]}` : AGENT_NAMES[agent]}</span>
         {orchestrator && <span className="shrink-0 rounded bg-surface-2 px-1.5 py-0.5 text-xs" data-testid="orchestrator-model">{modelLabel(leadSlot.model)} · esforço {EFFORT_LABEL[leadSlot.effort]}</span>}
         {tool?.version && <span className="min-w-0 truncate text-xs text-muted" title={tool.version}>{tool.version}</span>}
@@ -131,8 +131,9 @@ export function AgentPane({ agent, orchestrator = false }: { agent: AgentId; orc
       <div className="relative min-h-0 flex-1">
         <TerminalView agent={agent} sessionId={info?.sessionId ?? null} themeKey={theme} />
         {!showTerminal && (
-          <div className="absolute inset-0 flex items-center justify-center bg-bg p-6 text-center text-muted">
-            <div className="flex max-w-sm flex-col items-center gap-3">
+          // Painel baixo: o aviso rola dentro da área (m-auto centraliza sem transbordar sobre os botões do cabeçalho).
+          <div className="absolute inset-0 flex overflow-auto bg-bg p-6 text-center text-muted">
+            <div className="m-auto flex max-w-sm flex-col items-center gap-3">
               {installed === false && <p>{AGENT_NAMES[agent]} não está instalado. Use o System Doctor para instalar.</p>}
               {installed && !workspace && (
                 <>

@@ -110,7 +110,7 @@ test('PATH incorreto: caminho configurado nas Configurações é validado e usad
     await expect(page.getByRole('alert').first()).toContainText('Valor inválido');
     await page.getByTestId('cli-path-claude').fill(claudePath);
     await page.getByTestId('cli-path-claude-save').click();
-    await page.getByRole('button', { name: 'System Doctor' }).click();
+    await page.getByRole('button', { name: 'System Doctor', exact: true }).click();
     await expect(state(page, 'claude')).toHaveAttribute('data-state', 'ok');
     await expect(page.getByTestId('check-detail-claude')).toHaveText('Encontrado via caminho configurado.');
     await app.close();

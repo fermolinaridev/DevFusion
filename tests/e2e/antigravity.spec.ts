@@ -153,7 +153,7 @@ test.describe('com CLIs falsas', () => {
     await page.getByTestId('visible-antigravity').click();
     await page.getByTestId('login-start-antigravity').click();
     await expect(termText(page, 'antigravity')).toContainText('Login successful');
-    await page.getByRole('button', { name: 'System Doctor' }).click();
+    await page.getByRole('button', { name: 'System Doctor', exact: true }).click(); // não o "Abrir System Doctor" do aviso
     await expect(page.getByTestId('check-antigravity-auth')).toHaveAttribute('data-state', 'ok', { timeout: 15_000 });
     await app.close();
   });
