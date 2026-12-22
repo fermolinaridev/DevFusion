@@ -2,6 +2,10 @@
 
 Todas as versões foram validadas no macOS (arm64). Windows e Linux passam a ser verificados pelo CI a partir da 0.2.0-beta.1.
 
+## Não lançado — Claude 5.6
+- **Opus 5.6 e Sonnet 5.6** no catálogo, nos padrões do Dev Orchestrator e nos níveis de gasto. O 5.5 continua disponível.
+- **Migração 8**: as escolhas do Claude já salvas passam de 5.5 para 5.6, uma única vez, com o mesmo esforço. Codex e Antigravity não mudam.
+
 ## Não lançado — Modelos e provedores
 - **Catálogo de modelos** sincronizado pelas CLIs oficiais e guardado no SQLite (migração 7). Detalhes em [docs/23-MODELOS-PROVEDORES.md](docs/23-MODELOS-PROVEDORES.md).
   - Codex: `codex debug models`, com `--bundled` sem rede.

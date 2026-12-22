@@ -53,13 +53,13 @@ describe('Dev Orchestrator no Windows (gerado, sem executar)', () => {
 describe('Dev Orchestrator: argumentos oficiais do orquestrador', () => {
   it('Claude: modelo/esforço do líder, roster como subagentes oficiais e hooks no mesmo --settings da statusline', () => {
     const args = claudeLeadArgs(ctxFor(), { type: 'command', command: 'node statusline.cjs', padding: 0 });
-    expect(valueOf(args, '--model')).toBe('claude-opus-5-5');
+    expect(valueOf(args, '--model')).toBe('claude-opus-5-6');
     expect(valueOf(args, '--effort')).toBe('high');
     expect(args.filter((a) => a === '--settings')).toHaveLength(1);
     const agents = JSON.parse(valueOf(args, '--agents')) as Record<string, { model: string; effort: string; prompt: string }>;
     expect(Object.keys(agents)).toEqual(['claude-trivial', 'claude-rotina', 'claude-complexa', 'claude-critica']);
-    expect(agents['claude-trivial']).toMatchObject({ model: 'claude-sonnet-5-5', effort: 'low' });
-    expect(agents['claude-complexa']).toMatchObject({ model: 'claude-opus-5-5', effort: 'high' });
+    expect(agents['claude-trivial']).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'low' });
+    expect(agents['claude-complexa']).toMatchObject({ model: 'claude-opus-5-6', effort: 'high' });
     expect(agents['claude-trivial']!.prompt).toMatch(/Não faça commit, push, merge/);
     const settings = JSON.parse(valueOf(args, '--settings')) as { statusLine: unknown; hooks: Record<string, unknown> };
     expect(settings.statusLine).toMatchObject({ command: 'node statusline.cjs' });
@@ -67,7 +67,7 @@ describe('Dev Orchestrator: argumentos oficiais do orquestrador', () => {
     const skill = valueOf(args, '--append-system-prompt');
     expect(skill).toContain('devfusion-codex-worker.sh');
     expect(skill).toContain('No máximo 3 workers');
-    expect(skill).toContain('subagente `claude-trivial` (Sonnet 5.5, baixo)');
+    expect(skill).toContain('subagente `claude-trivial` (Sonnet 5.6, baixo)');
     expect(skill).toMatch(/push, merge, reset/);
   });
 
@@ -200,8 +200,8 @@ describe('Dev Orchestrator: script do worker do Codex e monitor', { timeout: 40_
     await fire({ hook_event_name: 'SubagentStart', agent_id: 'a2', agent_type: 'claude-complexa' });
     let ws = monitor.refresh().workers;
     expect(ws.map((w) => [w.name, w.model, w.effort, w.status])).toEqual([
-      ['claude-trivial', 'claude-sonnet-5-5', 'low', 'running'],
-      ['claude-complexa', 'claude-opus-5-5', 'high', 'running'],
+      ['claude-trivial', 'claude-sonnet-5-6', 'low', 'running'],
+      ['claude-complexa', 'claude-opus-5-6', 'high', 'running'],
     ]);
     await fire({ hook_event_name: 'SubagentStop', agent_id: 'a1', agent_type: 'claude-trivial', last_assistant_message: '42 testes passaram' });
     await fire({ hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 'tu1', tool_response: { status: 'completed', agentId: 'a1' } });
@@ -209,7 +209,7 @@ describe('Dev Orchestrator: script do worker do Codex e monitor', { timeout: 40_
     expect(ws[0]).toMatchObject({ status: 'completed', task: 'Rodar testes: npm test em ~/proj', output: '42 testes passaram' });
     expect(ws[1]!.status).toBe('running');
     // Subagente em segundo plano (formato real): PostToolUse "async_launched" chega antes do fim.
-    await fire({ hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 'tu2', tool_response: { isAsync: true, status: 'async_launched', agentId: 'a2', resolvedModel: 'claude-opus-5-5' } });
+    await fire({ hook_event_name: 'PostToolUse', tool_name: 'Agent', tool_use_id: 'tu2', tool_response: { isAsync: true, status: 'async_launched', agentId: 'a2', resolvedModel: 'claude-opus-5-6' } });
     expect(monitor.refresh().workers[1]).toMatchObject({ status: 'running', task: 'Refatorar auth: ...', endedAt: null });
     // Orquestrador encerrou com o subagente ainda rodando: aparece como interrompido.
     monitor.end();

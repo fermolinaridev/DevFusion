@@ -252,4 +252,18 @@ export const MIGRATIONS: readonly Migration[] = [
       );
     `,
   },
+  {
+    // Pedido do usuário (2026-12-22): as escolhas salvas do Claude Code passam de 5.5 para 5.6, mantendo o esforço.
+    // Uma vez só: quem voltar para o 5.5 depois continua no 5.5. Os modelos do Antigravity vêm do `agy` e não mudam.
+    version: 8,
+    name: 'claude_5_6',
+    sql: `
+      UPDATE settings SET value_json = replace(replace(replace(replace(value_json,
+        '"leadClaude":{"model":"claude-opus-5-5"', '"leadClaude":{"model":"claude-opus-5-6"'),
+        '"leadClaude":{"model":"claude-sonnet-5-5"', '"leadClaude":{"model":"claude-sonnet-5-6"'),
+        '"claude":{"model":"claude-opus-5-5"', '"claude":{"model":"claude-opus-5-6"'),
+        '"claude":{"model":"claude-sonnet-5-5"', '"claude":{"model":"claude-sonnet-5-6"')
+      WHERE key = 'orchestrator';
+    `,
+  },
 ];

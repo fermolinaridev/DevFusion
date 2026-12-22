@@ -105,7 +105,7 @@ export function parseAgyModels(stdout: string): DiscoveredModel[] {
  *  3. IDs observados na statusline oficial durante as suas sessões (`model.id`).
  * Revisar esta lista quando a página mudar (é a única parte que depende de manutenção).
  */
-export const CLAUDE_DOCS_CHECKED = '2026-12-15';
+export const CLAUDE_DOCS_CHECKED = '2026-12-22';
 const CLAUDE_EFFORTS: Effort[] = ['low', 'medium', 'high', 'xhigh', 'max'];
 export const CLAUDE_DOC_MODELS: ReadonlyArray<{ id: string; label: string; description: string }> = [
   { id: 'haiku', label: 'Haiku (mais recente)', description: 'Alias oficial: sempre o Haiku mais recente.' },
@@ -113,6 +113,8 @@ export const CLAUDE_DOC_MODELS: ReadonlyArray<{ id: string; label: string; descr
   { id: 'opus', label: 'Opus (mais recente)', description: 'Alias oficial: sempre o Opus mais recente.' },
   { id: 'fable', label: 'Fable (mais recente)', description: 'Alias oficial: sempre o Fable mais recente.' },
   { id: 'claude-haiku-5-5', label: 'Haiku 5.5', description: 'ID completo (documentação oficial).' },
+  { id: 'claude-sonnet-5-6', label: 'Sonnet 5.6', description: 'ID completo (documentação oficial).' },
+  { id: 'claude-opus-5-6', label: 'Opus 5.6', description: 'ID completo (documentação oficial).' },
   { id: 'claude-sonnet-5-5', label: 'Sonnet 5.5', description: 'ID completo (aceito por claude --model).' },
   { id: 'claude-opus-5-5', label: 'Opus 5.5', description: 'ID completo (documentação oficial).' },
   { id: 'claude-fable-5-2', label: 'Fable 5.2', description: 'ID completo (documentação oficial).' },

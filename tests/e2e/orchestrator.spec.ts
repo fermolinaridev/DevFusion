@@ -43,14 +43,14 @@ test('Dev Orchestrator: três colunas, líder com modelo/roster oficiais, worker
   await page.getByTestId('mode-orchestrator').click();
   await expect(page.getByTestId('workers-claude')).toBeVisible();
   await expect(page.getByTestId('workers-codex')).toBeVisible();
-  await expect(page.getByTestId('orchestrator-model')).toHaveText('Opus 5.5 · esforço alto');
+  await expect(page.getByTestId('orchestrator-model')).toHaveText('Opus 5.6 · esforço alto');
 
   await page.getByTestId('orchestrator-start').click();
   await expect(termText(page, 'claude')).toContainText('claude falso');
   await expect(page.getByTestId('mode-direct')).toBeDisabled(); // não troca de modo com sessão aberta
   const argv = JSON.parse(readFileSync(argvLog, 'utf8')) as string[];
-  expect(argv.slice(0, 5)).toEqual(['--model', 'claude-opus-5-5', '--effort', 'high', '--agents']);
-  expect(JSON.parse(argv[5]!)['claude-trivial']).toMatchObject({ model: 'claude-sonnet-5-5', effort: 'low' });
+  expect(argv.slice(0, 5)).toEqual(['--model', 'claude-opus-5-6', '--effort', 'high', '--agents']);
+  expect(JSON.parse(argv[5]!)['claude-trivial']).toMatchObject({ model: 'claude-sonnet-5-6', effort: 'low' });
   expect(argv[argv.indexOf('--append-system-prompt') + 1]).toMatch(/^# DevFusion — Dev Orchestrator/);
   expect(Object.keys((JSON.parse(argv[argv.indexOf('--settings') + 1]!) as { hooks: object }).hooks)).toContain('SubagentStart');
 
@@ -58,7 +58,7 @@ test('Dev Orchestrator: três colunas, líder com modelo/roster oficiais, worker
   hook({ hook_event_name: 'PreToolUse', tool_name: 'Agent', tool_use_id: 'tu1', tool_input: { description: 'Rodar testes', prompt: 'npm test', subagent_type: 'claude-trivial' } });
   hook({ hook_event_name: 'SubagentStart', agent_id: 'a1', agent_type: 'claude-trivial' });
   const claudeCard = page.getByTestId('worker-claude-a1');
-  await expect(claudeCard.getByTestId('worker-model')).toHaveText('Sonnet 5.5 · esforço baixo');
+  await expect(claudeCard.getByTestId('worker-model')).toHaveText('Sonnet 5.6 · esforço baixo');
   await expect(claudeCard.getByTestId('worker-status')).toHaveText('trabalhando');
   await expect(claudeCard.getByTestId('worker-task')).toHaveText('Rodar testes: npm test');
 

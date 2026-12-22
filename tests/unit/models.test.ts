@@ -1,3 +1,4 @@
+import { MIGRATIONS } from '../../src/main/database/migrations';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -142,7 +143,7 @@ function service(over: Partial<ProviderServiceDeps> & { fake?: Fake; calls?: str
     fetchJson: async (url) => (url.includes('claude-code') ? { latest: '2.1.347', stable: '2.1.345' } : { latest: '0.177.4' }),
     networkEnabled: () => true,
     auth: () => 'ok',
-    observedClaude: () => ({ id: 'claude-opus-5-6', label: 'Opus 5.6' }),
+    observedClaude: () => ({ id: 'claude-opus-9-1', label: 'Opus 9.1' }),
     isBusy: () => false,
     confirm: async () => true,
     autoUpdate: () => false,
@@ -165,8 +166,8 @@ describe('ProviderService: sincronização', () => {
     const s = await svc.sync();
     expect(s.providers.claude).toMatchObject({ installedVersion: '2.1.346', latestVersion: '2.1.347', updateAvailable: true, auth: 'ok' });
     expect(s.providers.claude.sync.state).toBe('ok');
-    expect(s.providers.claude.models.map((m) => m.id)).toEqual(expect.arrayContaining(['opus', 'claude-opus-5-5', 'claude-opus-5-6']));
-    expect(s.providers.claude.models.find((m) => m.id === 'claude-opus-5-6')!.source).toBe('observed');
+    expect(s.providers.claude.models.map((m) => m.id)).toEqual(expect.arrayContaining(['opus', 'claude-opus-5-5', 'claude-opus-9-1']));
+    expect(s.providers.claude.models.find((m) => m.id === 'claude-opus-9-1')!.source).toBe('observed');
     expect(s.providers.codex).toMatchObject({ installedVersion: '0.177.4', latestVersion: '0.177.4', updateAvailable: false });
     expect(s.providers.codex.models.find((m) => m.id === 'gpt-5.6-sol')!.status).toBe('deprecated');
     expect(s.providers.antigravity).toMatchObject({ installedVersion: '1.5.31', latestVersion: null, updateAvailable: false });
@@ -346,15 +347,31 @@ describe('statusline: modelo da sessão para o catálogo do Claude', () => {
   it('grava só id e nome do modelo em arquivo separado; o de uso continua só com rate_limits', () => {
     const script = join(dir, 's.cjs'); writeFileSync(script, STATUSLINE_SCRIPT);
     const out = join(dir, 'claude-rate-limits.json');
-    execFileSync(process.execPath, [script, out], { input: JSON.stringify({ cwd: '/segredo', model: { id: 'claude-opus-5-6', display_name: 'Opus 5.6' }, rate_limits: { five_hour: { used_percentage: 1 } } }) });
+    execFileSync(process.execPath, [script, out], { input: JSON.stringify({ cwd: '/segredo', model: { id: 'claude-opus-9-1', display_name: 'Opus 9.1' }, rate_limits: { five_hour: { used_percentage: 1 } } }) });
     const model = JSON.parse(readFileSync(join(dir, 'claude-model.json'), 'utf8'));
     expect(Object.keys(model).sort()).toEqual(['display_name', 'id', 'receivedAt']);
-    expect(model).toMatchObject({ id: 'claude-opus-5-6', display_name: 'Opus 5.6' });
+    expect(model).toMatchObject({ id: 'claude-opus-9-1', display_name: 'Opus 9.1' });
     expect(Object.keys(JSON.parse(readFileSync(out, 'utf8'))).sort()).toEqual(['rate_limits', 'receivedAt']);
-    expect(new ClaudeStatuslineBridge(dir, () => null).lastModel()).toEqual({ id: 'claude-opus-5-6', label: 'Opus 5.6' });
+    expect(new ClaudeStatuslineBridge(dir, () => null).lastModel()).toEqual({ id: 'claude-opus-9-1', label: 'Opus 9.1' });
     execFileSync(process.execPath, [script, out], { input: JSON.stringify({ model: { id: 'x; rm -rf /' } }) });
-    expect(JSON.parse(readFileSync(join(dir, 'claude-model.json'), 'utf8')).id).toBe('claude-opus-5-6');
+    expect(JSON.parse(readFileSync(join(dir, 'claude-model.json'), 'utf8')).id).toBe('claude-opus-9-1');
   });
 });
 
 export type { OrchAgentId };
+
+describe('migração 8: escolhas salvas do Claude passam para 5.6', () => {
+  it('troca só os slots do Claude, mantém o esforço e não mexe no Antigravity', () => {
+    const db = openDatabase(':memory:');
+    migrate(db, MIGRATIONS.filter((m) => m.version <= 7));
+    const slot = (model: string, effort: string) => ({ model, effort });
+    const saved = { leadClaude: slot('claude-opus-5-5', 'high'), roster: { trivial: { claude: slot('claude-sonnet-5-5', 'low'), antigravity: slot('claude-sonnet-5-5', 'low') } } };
+    db.prepare('INSERT INTO settings (key, value_json, updated_at) VALUES (?, ?, ?)').run('orchestrator', JSON.stringify(saved), 'x');
+    migrate(db);
+    const after = JSON.parse((db.prepare("SELECT value_json AS value FROM settings WHERE key = 'orchestrator'").get() as { value: string }).value) as typeof saved;
+    expect(after.leadClaude).toEqual(slot('claude-opus-5-6', 'high'));
+    expect(after.roster.trivial.claude).toEqual(slot('claude-sonnet-5-6', 'low'));
+    expect(after.roster.trivial.antigravity).toEqual(slot('claude-sonnet-5-5', 'low'));
+    db.close();
+  });
+});

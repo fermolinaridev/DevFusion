@@ -51,7 +51,7 @@ O valor tem que ser igual à linha do arquivo em `SHA256SUMS.txt`.
 ## 4. Dev Orchestrator
 No topo da área dos agentes, escolha **Modo → Dev Orchestrator**. A tela vira três colunas:
 - **Esquerda**: agentes do Claude Code trabalhando.
-- **Centro**: o orquestrador, que é o Claude Code (Opus 5.5, esforço alto), o Codex (GPT-6.2-Astra, esforço alto) ou o Google Antigravity (Gemini 4 Neon, esforço alto), à sua escolha.
+- **Centro**: o orquestrador, que é o Claude Code (Opus 5.6, esforço alto), o Codex (GPT-6.2-Astra, esforço alto) ou o Google Antigravity (Gemini 4 Neon, esforço alto), à sua escolha.
 - **Direita**: agentes do Codex (em cima) e do Antigravity (embaixo) trabalhando.
 - **Telas 3 ou 4** (na barra de modo): com 4, cada provedor ganha a própria coluna — Claude | orquestrador | Codex | Antigravity.
 

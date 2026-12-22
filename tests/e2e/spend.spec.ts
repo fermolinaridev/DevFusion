@@ -23,7 +23,7 @@ test('nível de gasto e Eco: escolha visível, tabela de modelos acompanha e fic
   }
   await expect(page.getByTestId('spend-alto')).toHaveAttribute('aria-checked', 'true');
   await expect(page.getByTestId('spend-eco')).toHaveAttribute('aria-pressed', 'false');
-  await expect(page.getByTestId('spend-summary')).toContainText('Opus 5.5 (alto)');
+  await expect(page.getByTestId('spend-summary')).toContainText('Opus 5.6 (alto)');
 
   await page.getByTestId('spend-summary').click();
   await page.getByTestId('spend-ultra-baixo').click();
@@ -31,17 +31,17 @@ test('nível de gasto e Eco: escolha visível, tabela de modelos acompanha e fic
   await expect(page.getByTestId('spend-row-trivial')).toContainText('Haiku 5.5 (baixo)');
   await expect(page.getByTestId('spend-row-trivial')).toContainText('GPT-6-Luna (baixo)');
   // Tarefa difícil continua em modelo forte no nível mais baixo.
-  await expect(page.getByTestId('spend-row-critica')).toContainText('Opus 5.5 (alto)');
+  await expect(page.getByTestId('spend-row-critica')).toContainText('Opus 5.6 (alto)');
   await expect(page.getByTestId('spend-row-critica')).toContainText('GPT-6.2-Astra (alto)');
 
   // Ultra com o Eco ao lado.
   await page.getByTestId('spend-ultra').click();
-  await expect(page.getByTestId('spend-row-trivial')).toContainText('Sonnet 5.5 (alto)');
+  await expect(page.getByTestId('spend-row-trivial')).toContainText('Sonnet 5.6 (alto)');
   await expect(page.getByTestId('spend-summary')).toContainText('até 3 workers');
   await page.getByTestId('spend-eco').click();
   await expect(page.getByTestId('spend-eco')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('spend-row-trivial')).toContainText('Haiku 5.5 (baixo)');
-  await expect(page.getByTestId('spend-row-critica')).toContainText('Opus 5.5 (máximo)');
+  await expect(page.getByTestId('spend-row-critica')).toContainText('Opus 5.6 (máximo)');
   await expect(page.getByTestId('spend-summary')).toContainText('até 2 workers');
   // O modo pode ser escolhido em todas as plataformas, inclusive no Windows.
   await expect(page.getByTestId('mode-orchestrator')).toBeEnabled();

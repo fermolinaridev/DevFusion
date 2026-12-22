@@ -21,7 +21,7 @@ export const TIER_HINT: Record<OrchTier, string> = {
 // nível de gasto e pelo Eco, e o que aparece antes da primeira sincronização (ou se ela nunca funcionar).
 // Claude: `claude --model` aceita o nome completo e aliases (code.claude.com/docs/en/model-config).
 // Codex: catálogo de `codex debug models` (2026-11-21 e 2026-12-15).
-export const CLAUDE_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5', 'claude-fable-5-2'] as const;
+export const CLAUDE_MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-sonnet-5-6', 'claude-opus-5-5', 'claude-opus-5-6', 'claude-fable-5-2'] as const;
 export const CODEX_MODELS = ['gpt-6-luna', 'gpt-6.1-terra', 'gpt-6.2-sol', 'gpt-6.2-astra'] as const;
 /**
  * Antigravity: nomes base da lista de `agy models` (2026-12-14, conta Google AI Pro). O modelo usado é
@@ -61,7 +61,7 @@ export function agyEffort(model: string, effort: Effort): Effort {
 export const agyModelSlug = (s: { model: string; effort: Effort }) => (agyEfforts[s.model]?.length === 0 ? s.model : `${s.model}-${agyEffort(s.model, s.effort)}`);
 export const MODEL_LABEL: Record<string, string> = {
   'gemini-4-hydrogen': 'Gemini 4 Hydrogen', 'gemini-4-carbon': 'Gemini 4 Carbon', 'gemini-4-neon': 'Gemini 4 Neon',
-  'claude-haiku-5-5': 'Haiku 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-fable-5-2': 'Fable 5.2',
+  'claude-haiku-5-5': 'Haiku 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5', 'claude-sonnet-5-6': 'Sonnet 5.6', 'claude-opus-5-6': 'Opus 5.6', 'claude-fable-5-2': 'Fable 5.2',
   'gpt-6-luna': 'GPT-6-Luna', 'gpt-6.1-terra': 'GPT-6.1-Terra', 'gpt-6.2-sol': 'GPT-6.2-Sol', 'gpt-6.2-astra': 'GPT-6.2-Astra',
 };
 const discoveredLabels: Record<string, string> = {};
@@ -120,14 +120,14 @@ export type OrchestratorSettings = z.infer<typeof OrchestratorSettingsSchema>;
 export const DEFAULT_ORCHESTRATOR: OrchestratorSettings = {
   enabled: false,
   lead: 'claude',
-  leadClaude: { model: 'claude-opus-5-5', effort: 'high' },
+  leadClaude: { model: 'claude-opus-5-6', effort: 'high' },
   leadCodex: { model: 'gpt-6.2-astra', effort: 'high' },
   leadAntigravity: AGY_DEFAULT_LEAD,
   roster: {
-    trivial: { claude: { model: 'claude-sonnet-5-5', effort: 'low' }, codex: { model: 'gpt-6.2-sol', effort: 'low' }, antigravity: AGY_DEFAULT_ROSTER.trivial },
-    rotina: { claude: { model: 'claude-sonnet-5-5', effort: 'medium' }, codex: { model: 'gpt-6.2-sol', effort: 'medium' }, antigravity: AGY_DEFAULT_ROSTER.rotina },
-    complexa: { claude: { model: 'claude-opus-5-5', effort: 'high' }, codex: { model: 'gpt-6.2-astra', effort: 'high' }, antigravity: AGY_DEFAULT_ROSTER.complexa },
-    critica: { claude: { model: 'claude-opus-5-5', effort: 'xhigh' }, codex: { model: 'gpt-6.2-astra', effort: 'xhigh' }, antigravity: AGY_DEFAULT_ROSTER.critica },
+    trivial: { claude: { model: 'claude-sonnet-5-6', effort: 'low' }, codex: { model: 'gpt-6.2-sol', effort: 'low' }, antigravity: AGY_DEFAULT_ROSTER.trivial },
+    rotina: { claude: { model: 'claude-sonnet-5-6', effort: 'medium' }, codex: { model: 'gpt-6.2-sol', effort: 'medium' }, antigravity: AGY_DEFAULT_ROSTER.rotina },
+    complexa: { claude: { model: 'claude-opus-5-6', effort: 'high' }, codex: { model: 'gpt-6.2-astra', effort: 'high' }, antigravity: AGY_DEFAULT_ROSTER.complexa },
+    critica: { claude: { model: 'claude-opus-5-6', effort: 'xhigh' }, codex: { model: 'gpt-6.2-astra', effort: 'xhigh' }, antigravity: AGY_DEFAULT_ROSTER.critica },
   },
   maxParallel: 3,
   spend: 'alto',

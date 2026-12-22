@@ -8,7 +8,7 @@ import { ECO_MAX_PARALLEL, agyRank, claudeRank, codexRank, resolveSpend } from '
 
 const at = (spend: SpendLevel, eco = false, over: Partial<OrchestratorSettings> = {}) => resolveSpend({ ...DEFAULT_ORCHESTRATOR, ...over, spend, eco });
 const ctx = (settings: OrchestratorSettings): OrchestratorContext => ({ settings, ...orchestratorPaths(join('x', 'userData')), workspacePath: join('x', 'proj'), codexPath: '/bin/codex', aiMemoryPath: null });
-const STRONG_CLAUDE = claudeRank({ model: 'claude-opus-5-5', effort: 'medium' });
+const STRONG_CLAUDE = claudeRank({ model: 'claude-opus-5-6', effort: 'medium' });
 const STRONG_CODEX = codexRank({ model: 'gpt-6.2-astra', effort: 'medium' });
 const STRONG_AGY = agyRank({ model: 'gemini-4-neon', effort: 'medium' });
 
@@ -46,7 +46,7 @@ describe('nível de gasto', () => {
 
   it('ultra baixo usa os modelos mais leves no que é simples; ultra usa esforço máximo no difícil', () => {
     expect(at('ultra-baixo').roster.trivial).toEqual({ claude: { model: 'claude-haiku-5-5', effort: 'low' }, codex: { model: 'gpt-6-luna', effort: 'low' }, antigravity: { model: 'gemini-4-hydrogen', effort: 'low' } });
-    expect(at('ultra').roster.critica).toEqual({ claude: { model: 'claude-opus-5-5', effort: 'max' }, codex: { model: 'gpt-6.2-astra', effort: 'max' }, antigravity: { model: 'gemini-4-neon', effort: 'max' } });
+    expect(at('ultra').roster.critica).toEqual({ claude: { model: 'claude-opus-5-6', effort: 'max' }, codex: { model: 'gpt-6.2-astra', effort: 'max' }, antigravity: { model: 'gemini-4-neon', effort: 'max' } });
   });
 });
 
@@ -71,7 +71,7 @@ describe('modo Eco', () => {
   it('ultra + Eco economiza de verdade: modelos leves no simples e um degrau a menos no orquestrador', () => {
     const r = at('ultra', true);
     expect(r.roster.trivial.claude).toEqual({ model: 'claude-haiku-5-5', effort: 'low' });
-    expect(r.leadClaude).toEqual({ model: 'claude-opus-5-5', effort: 'xhigh' });
+    expect(r.leadClaude).toEqual({ model: 'claude-opus-5-6', effort: 'xhigh' });
     expect(r.roster.complexa.codex).toEqual({ model: 'gpt-6.2-astra', effort: 'xhigh' });
   });
 
@@ -87,7 +87,7 @@ describe('nível chega ao agente oficial', () => {
   it('flags do líder, subagentes e script do Codex usam os modelos do nível', () => {
     const low = ctx(at('ultra-baixo'));
     const args = claudeLeadArgs(low, null);
-    expect(args.slice(0, 4)).toEqual(['--model', 'claude-sonnet-5-5', '--effort', 'medium']);
+    expect(args.slice(0, 4)).toEqual(['--model', 'claude-sonnet-5-6', '--effort', 'medium']);
     expect(codexLeadArgs(low).slice(0, 4)).toEqual(['-m', 'gpt-6.2-sol', '-c', 'model_reasoning_effort=medium']);
     expect(claudeWorkerAgents(low.settings)['claude-trivial']).toMatchObject({ model: 'claude-haiku-5-5', effort: 'low' });
     expect(codexWorkerScript(low)).toContain('trivial) model=gpt-6-luna; effort=low');

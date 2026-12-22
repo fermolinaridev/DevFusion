@@ -13,8 +13,8 @@ type Roster = OrchestratorSettings['roster'];
 type Preset = Pick<OrchestratorSettings, 'leadClaude' | 'leadCodex' | 'leadAntigravity' | 'roster'>;
 
 const HAIKU = 'claude-haiku-5-5';
-const SONNET = 'claude-sonnet-5-5';
-const OPUS = 'claude-opus-5-5';
+const SONNET = 'claude-sonnet-5-6';
+const OPUS = 'claude-opus-5-6';
 const LUNA = 'gpt-6-luna';
 const SOL = 'gpt-6.2-sol';
 const ASTRA = 'gpt-6.2-astra';
@@ -54,7 +54,7 @@ const rank = (models: readonly string[], s: { model: string; effort: Effort }) =
   return (i < 0 ? models.length : i) * EFFORTS.length + EFFORTS.indexOf(s.effort);
 };
 /** Aliases documentados do Claude Code (sempre o modelo mais recente da família) ficam na posição da família. */
-const CLAUDE_ALIAS: Record<string, string> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5', best: 'claude-opus-5-5', fable: 'claude-fable-5-2' };
+const CLAUDE_ALIAS: Record<string, string> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-6', opus: 'claude-opus-5-6', best: 'claude-opus-5-6', fable: 'claude-fable-5-2' };
 export const claudeRank = (s: ClaudeSlot) => rank(CLAUDE_MODELS, { ...s, model: CLAUDE_ALIAS[s.model] ?? s.model });
 export const codexRank = (s: CodexSlot) => rank(CODEX_MODELS, s);
 export const agyRank = (s: AgySlot) => rank(AGY_MODELS, s);
