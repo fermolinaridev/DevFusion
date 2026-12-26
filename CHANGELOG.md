@@ -2,6 +2,10 @@
 
 Todas as versões foram validadas no macOS (arm64). Windows e Linux passam a ser verificados pelo CI a partir da 0.2.0-beta.1.
 
+## Não lançado — Colar no terminal (Windows/Linux)
+- **Ctrl+V, Ctrl+Shift+V e Shift+Insert colam texto** no terminal dos agentes. Antes, o xterm transformava o Ctrl+V em ^V e cancelava a colagem. Sem texto copiado (ex.: imagem), a CLI continua recebendo o ^V.
+- **Colagens grandes** (mais de 65.536 caracteres) vão em partes; antes eram recusadas sem aviso.
+
 ## Não lançado — Claude 5.6
 - **Opus 5.6 e Sonnet 5.6** no catálogo, nos padrões do Dev Orchestrator e nos níveis de gasto. O 5.5 continua disponível.
 - **Migração 8**: as escolhas do Claude já salvas passam de 5.5 para 5.6, uma única vez, com o mesmo esforço. Codex e Antigravity não mudam.

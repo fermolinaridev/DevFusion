@@ -6,6 +6,9 @@ import '@xterm/xterm/css/xterm.css';
 import type { AgentId } from '@shared/agents';
 import { terminalSizes, useAgentStore } from '../../stores/agentStore';
 import { useAppStore } from '../../stores/appStore';
+import { chunkTerminalInput, isPasteShortcut } from '../../lib/terminalPaste';
+
+const IS_MAC = navigator.userAgent.includes('Mac');
 
 /** Terminais montados, para focar e ler a seleção a partir de outros componentes. */
 const terminals = new Map<AgentId, Terminal>();
@@ -67,10 +70,21 @@ export function TerminalView({ agent, sessionId, themeKey }: { agent: AgentId; s
       if (a !== agent) return;
       term.write(data, () => { void window.devfusion.terminal.ack(agent, data.length); });
     });
-    const input = term.onData((d) => { void window.devfusion.terminal.write(agent, d); });
+    const write = (d: string) => { for (const part of chunkTerminalInput(d)) void window.devfusion.terminal.write(agent, part); };
+    const input = term.onData(write);
+    // Devolver false deixa o navegador disparar o evento `paste`, que o xterm entrega como colagem delimitada.
+    term.attachCustomKeyEventHandler((e) => !isPasteShortcut(e, IS_MAC));
+    // Sem texto na área de transferência (ex.: imagem), a CLI recebe o ^V e decide o que fazer, como antes.
+    const onPaste = (e: ClipboardEvent) => {
+      if (IS_MAC || e.clipboardData?.getData('text/plain')) return;
+      e.preventDefault();
+      e.stopPropagation();
+      write('\x16');
+    };
+    el.addEventListener('paste', onPaste, true);
     void window.devfusion.terminal.replay(agent).then((r) => { if (r.ok && r.data) term.write(r.data); });
 
-    return () => { offData(); input.dispose(); sel.dispose(); ro.disconnect(); cancelAnimationFrame(raf); if (terminals.get(agent) === term) terminals.delete(agent); term.dispose(); termRef.current = null; };
+    return () => { el.removeEventListener('paste', onPaste, true); offData(); input.dispose(); sel.dispose(); ro.disconnect(); cancelAnimationFrame(raf); if (terminals.get(agent) === term) terminals.delete(agent); term.dispose(); termRef.current = null; };
   }, [agent]);
 
   // Nova sessão: limpa a tela anterior e leva o foco do teclado ao terminal,

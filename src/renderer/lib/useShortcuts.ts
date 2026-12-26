@@ -15,6 +15,7 @@ export const SHORTCUTS: Array<{ keys: string; action: string }> = [
   { keys: `${MOD_LABEL}+Shift+1`, action: 'Focar o terminal do Claude Code' },
   { keys: `${MOD_LABEL}+Shift+2`, action: 'Focar o terminal do Codex' },
   { keys: `${MOD_LABEL}+Shift+3`, action: 'Focar o terminal do Google Antigravity' },
+  { keys: `${MOD_LABEL}+V`, action: 'Colar texto no terminal em foco' },
   { keys: `${MOD_LABEL}+Shift+.`, action: 'Parar tudo (encerra os agentes)' },
   { keys: `${MOD_LABEL}+S`, action: 'Salvar o arquivo no editor' },
   { keys: `${MOD_LABEL}+Shift+/`, action: 'Mostrar esta lista de atalhos' },

@@ -37,6 +37,7 @@ O valor tem que ser igual à linha do arquivo em `SHA256SUMS.txt`.
 
 ## 3. Usando
 - **Terminais**: cada agente roda no próprio terminal. Pedidos de confiança ("trust this folder") e de aprovação são respondidos por você, no terminal.
+- **Colar no terminal**: Ctrl+V, Ctrl+Shift+V ou Shift+Insert no Windows/Linux; ⌘V no macOS. O texto só é enviado com o seu Enter.
 - **Chat compartilhado**: o texto é **colado** no terminal do agente; quem envia é o seu Enter.
 - **Encaminhar**: selecione texto num terminal (no Codex, segure ⌥ Option no macOS ou Shift no Windows/Linux) e use **Encaminhar**.
 - **Tarefas desenvolvedor/revisor**, **Git Worktrees** (um branch por agente), **editor**, **histórico** e **uso dos planos**: veja a barra lateral. Atalhos: ⌘/Ctrl+Shift+/.
